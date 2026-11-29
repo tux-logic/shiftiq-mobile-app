@@ -248,7 +248,7 @@ data class OwnerResourceDto(
     @SerializedName("id")
     val id: String,
     @SerializedName("userId")
-    val userId: String,
+    val userId: String?,
     @SerializedName("firstName")
     val firstName: String,
     @SerializedName("lastName")
@@ -295,7 +295,7 @@ data class CustomerResourceDto(
     @SerializedName("id")
     val id: String,
     @SerializedName("userId")
-    val userId: String,
+    val userId: String?,
     @SerializedName("isCorporate")
     val isCorporate: Boolean? = false,
     @SerializedName("firstName")
