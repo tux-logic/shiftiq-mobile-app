@@ -17,6 +17,36 @@ object AppTranslations {
         " Crear cuenta" to " Create account",
         " Crear una cuenta" to " Create an account",
         "Crear cuenta" to "Create account",
+        "Crear cuenta de cliente" to "Create customer account",
+        "Verifica tu correo electrónico mediante un código OTP de 6 dígitos." to "Verify your email address with a 6-digit OTP code.",
+        "Ingresa el código de 6 dígitos enviado a tu correo." to "Enter the 6-digit code sent to your email.",
+        "Correo verificado. Crea una contraseña segura para tu cuenta." to "Email verified. Choose a secure password for your account.",
+        "Enviar código OTP" to "Send OTP code",
+        "Código OTP (6 dígitos)" to "OTP code (6 digits)",
+        "Verificar código OTP" to "Verify OTP code",
+        "ej. example@email.com" to "e.g. example@email.com",
+        "123456" to "123456",
+        "Ingresa un correo electrónico válido." to "Please enter a valid email address.",
+        "Ingresa tu correo electrónico." to "Enter your email address.",
+        "La contraseña es requerida." to "Enter your password.",
+        "Recuperar contraseña" to "Reset password",
+        "Ingresa tu correo registrado para recibir un token de recuperación." to "Enter your registered email to receive a recovery token.",
+        "Ingresa el token enviado a tu correo y define tu nueva contraseña." to "Enter the token sent to your email and set a new password.",
+        "Enviar código de recuperación" to "Send recovery token",
+        "Token de recuperación" to "Recovery token",
+        "Pega el token recibido por correo" to "Paste the token from your email",
+        "Nueva contraseña" to "New password",
+        "Restablecer contraseña" to "Reset password",
+        "Ingresa el token de recuperación." to "Enter the recovery token.",
+        "Contraseña actualizada. Ya puedes iniciar sesión." to "Password updated. You can now sign in.",
+        "El código ingresado es incorrecto o ha expirado." to "The code is incorrect or has expired.",
+        "La contraseña debe tener al menos 8 caracteres." to "Password must be at least 8 characters.",
+        "Las contraseñas no coinciden." to "Passwords do not match.",
+        "No se pudo enviar el código." to "Could not send the code.",
+        "No se pudo verificar el código." to "Could not verify the code.",
+        "No se pudo crear la cuenta." to "Could not create the account.",
+        "La cuenta se creó, pero no se pudo iniciar sesión." to "The account was created, but sign in failed.",
+        "Toggle password visibility" to "Toggle password visibility",
         "Iniciar sesión" to "Sign in",
         "Iniciar Sesión" to "Sign In",
         "Inicia sesión" to "Sign in",
@@ -48,6 +78,10 @@ object AppTranslations {
         "Desbloqueo biométrico activado" to "Biometric unlock enabled",
         "Desbloqueo biométrico desactivado" to "Biometric unlock disabled",
         "Confirma tu identidad para activar el desbloqueo rápido" to "Confirm your identity to enable quick unlock",
+        "¿Activar ingreso rápido?" to "Enable quick unlock?",
+        "Usa tu huella o reconocimiento facial para desbloquear tu sesión al abrir ShiftIQ. También puedes configurarlo después en tu Perfil." to "Use your fingerprint or face recognition to unlock your session when you open ShiftIQ. You can also set it up later in your Profile.",
+        "Activar Huella / Rostro" to "Enable Fingerprint / Face",
+        "Ahora no" to "Not now",
         "Desbloquea ShiftIQ" to "Unlock ShiftIQ",
         "Confirma tu identidad para continuar" to "Confirm your identity to continue",
         "Usa tu huella o rostro para continuar." to "Use your fingerprint or face to continue.",
@@ -68,6 +102,7 @@ object AppTranslations {
         "Listo" to "Done",
         "Disponible" to "Available",
         "Activa" to "Active",
+        "Inactiva" to "Inactive",
         "Activos" to "Active",
         "Pendiente" to "Pending",
         "Completada" to "Completed",
@@ -126,6 +161,8 @@ object AppTranslations {
         "Ingresos de hoy" to "Today's revenue",
         "Ingresos del mes" to "Monthly revenue",
         "Red" to "Network",
+        "Red:" to "Network:",
+        "PROPIETARIO / ADMIN" to "OWNER / ADMIN",
         "Órdenes completadas" to "Completed work orders",
         "Citas de hoy" to "Today's appointments",
         "Alertas de stock" to "Low-stock alerts",
@@ -232,6 +269,21 @@ object AppTranslations {
         "Selecciona una sede activa para consultar la telemetría." to "Select an active branch to view telemetry.",
         "El backend no devolvió el identificador del vehículo para esta alerta." to "The backend did not return the vehicle ID for this alert.",
         "Telemetría IoT" to "IoT telemetry",
+        "Diagnóstico" to "Diagnosis",
+        "Sistema" to "System",
+        "Último Snapshot OBD-II" to "Latest OBD-II Snapshot",
+        "Vehículo " to "Vehicle ",
+        "Lectura registrada" to "Recorded reading",
+        "Último snapshot sincronizado" to "Latest snapshot synced",
+        "LECTURAS DEL ÚLTIMO SNAPSHOT" to "LATEST SNAPSHOT READINGS",
+        "Sin snapshots registrados" to "No snapshots recorded",
+        "Desliza hacia abajo para consultar nuevas lecturas" to "Pull down to check for new readings",
+        "Parámetros Freeze Frame en el Momento del Fallo" to "Freeze Frame Parameters at Fault Time",
+        "Sin DTC activos en la flota" to "No active DTC codes in the fleet",
+        "Todos los vehículos conectados operan dentro de parámetros" to "All connected vehicles are operating within parameters",
+        "Hace {n} min" to "{n}m ago",
+        "Hace {n} horas" to "{n}h ago",
+        "Hace {n} días" to "{n}d ago",
         "Alertas y sensores de la sede" to "Branch alerts and sensors",
         "Sensores en vivo" to "Live sensors",
         "Detalle del diagnóstico" to "Diagnostic details",
@@ -346,6 +398,14 @@ object AppTranslations {
         "Gestionar Talleres y Sedes" to "Manage Workshops and Branches",
         "Sedes del Taller" to "Workshop Branches",
         "Seleccionar Sede" to "Select Branch",
+        "Seleccionar Sucursal" to "Select Branch",
+        "Elige la sede para esta sesión" to "Choose the branch for this session",
+        "Administrar sedes" to "Manage branches",
+        "Actualizar sedes" to "Refresh branches",
+        "Lista" to "List",
+        "Mapa" to "Map",
+        "No hay sedes con ubicación en el mapa. Cambia a lista para ver todas." to "No branches have map locations. Switch to list to see them all.",
+        "Perfil" to "Profile",
         "Nueva Sede" to "New Branch",
         "Registrar Nueva Sede" to "Register New Branch",
         "Nombre de la Sede" to "Branch Name",
@@ -353,6 +413,7 @@ object AppTranslations {
         "Dirección física" to "Street Address",
         "Teléfono de Contacto (+51)" to "Contact Phone (+51)",
         "Ingresar a esta sede" to "Enter This Branch",
+        "Ingresar a esta Sucursal" to "Enter This Branch",
         "Completa tu Perfil de Dueño" to "Complete Your Owner Profile",
         "Ver / Editar Mi Perfil de Dueño" to "View / Edit My Owner Profile",
         "Completa tu información legal y de contacto para asociar tus talleres en ShiftIQ." to "Complete your legal and contact information to link your workshops to ShiftIQ.",
@@ -437,7 +498,7 @@ object AppTranslations {
         "Forzar Sincronización con la Nube" to "Force Cloud Sync",
         "Hito 1: IAM completado" to "Milestone 1: IAM completed",
         "Panel" to "Dashboard",
-        "Panel Ejecutivo del Taller · ShiftIQ" to "Workshop Executive Dashboard · ShiftIQ",
+        "Panel Ejecutivo del Taller · ShiftIQ" to "Executive Workshop Dashboard · ShiftIQ",
         "Panel Operativo de Bahía · ShiftIQ" to "Service Bay Operations Dashboard · ShiftIQ",
         "Información de Sesión Activa" to "Active Session Information",
         "Estado del Token" to "Token Status",
@@ -570,6 +631,7 @@ object AppTranslations {
         "Esperando confirmación" to "Awaiting Confirmation",
         "No hay talleres disponibles" to "No workshops available",
         "No hay vehículos registrados" to "No vehicles registered",
+        "No hay vehículos con telemetría activa en esta sede." to "There are no vehicles with active telemetry at this branch.",
         "Inicio de sesión" to "Sign In",
         "Registrarse" to "Create Account",
         "¿Ya tienes cuenta?" to "Already have an account?",
@@ -747,7 +809,81 @@ object AppTranslations {
         "Emitir comprobante" to "Issue voucher",
         "EMITIR BOLETA" to "ISSUE RECEIPT",
         "EMITIR FACTURA" to "ISSUE INVOICE",
-        "Emitiendo comprobante…" to "Issuing voucher…"
+        "Emitiendo comprobante…" to "Issuing voucher…",
+        "Tu taller conectado" to "Your connected garage",
+        "Salud" to "Health",
+        "Tus vehículos y diagnóstico OBD-II" to "Your vehicles and OBD-II diagnostics",
+        "Agenda y consulta tus próximas visitas" to "Book and track your upcoming visits",
+        "Estado de tu Flota y Servicios" to "Your Fleet and Service Status",
+        "Sin actividad reciente registrada" to "No recent activity recorded",
+        "Sin métricas activas aún" to "No active metrics yet",
+        "Vehículos OK" to "Healthy vehicles",
+        "Alertas DTC" to "DTC alerts",
+        "Órdenes activas" to "Active work orders",
+        "PRÓXIMAS CITAS" to "UPCOMING APPOINTMENTS",
+        "PROGRESO EN TALLER" to "WORKSHOP PROGRESS",
+        "ACCIONES PENDIENTES" to "PENDING ACTIONS",
+        "No tienes citas próximas" to "No upcoming appointments",
+        "No tienes citas programadas próximamente." to "You have no upcoming scheduled appointments.",
+        "Sin órdenes de trabajo" to "No work orders",
+        "Sin órdenes de trabajo registradas" to "No work orders registered",
+        "Cuando tu vehículo ingrese al taller podrás seguir aquí su diagnóstico, tareas y evidencias." to "When your vehicle enters the workshop, you can follow its diagnostics, tasks, and evidence here.",
+        "No se pudieron cargar tus órdenes" to "Your work orders could not be loaded",
+        "Aprobado" to "Approved",
+        "Cancelado" to "Canceled",
+        "Borrador" to "Draft",
+        "Pagado" to "Paid",
+        "Pagada" to "Paid",
+        "Cancelada" to "Canceled",
+        "Baja" to "Low",
+        "Media" to "Medium",
+        "Alta" to "High",
+        "Crítica" to "Critical",
+        "Rechazando..." to "Rejecting...",
+        "Aprobando..." to "Approving...",
+        "Generando enlace..." to "Generating link...",
+        "Sin cotizaciones registradas" to "No quotes recorded",
+        "Taller asignado" to "Assigned workshop",
+        "Sede asignada" to "Assigned branch",
+        "Vehículo registrado" to "Registered vehicle",
+        "Cotización de servicio" to "Service quote",
+        "Cuando el taller genere una cotización para tu vehículo podrás aprobarla y pagarla aquí." to "When the workshop creates a quote for your vehicle, you can approve and pay it here.",
+        "Servicio en taller" to "Workshop service",
+        "Pagado · Comprobante registrado" to "Paid · Receipt recorded",
+        "Historial de Servicios" to "Service History",
+        "Monto por orden de trabajo (S/)" to "Amount per work order (S/)",
+        "Último snapshot" to "Latest snapshot",
+        " · última lectura registrada" to " · latest recorded reading",
+        "Sin snapshots registrados" to "No snapshots recorded",
+        "Desliza hacia abajo para consultar lecturas." to "Pull down to load readings.",
+        "Última lectura sincronizada" to "Latest reading synced",
+        "Desliza para actualizar" to "Pull to refresh",
+        "Lecturas del último snapshot" to "Latest snapshot readings",
+        "Aún no tienes vehículos" to "You don't have any vehicles yet",
+        "Sin vehículos registrados" to "No vehicles registered",
+        "Registra tu vehículo para ver aquí su telemetría OBD-II, alertas DTC e historial en taller." to "Register your vehicle to view its OBD-II telemetry, DTC alerts, and workshop history here.",
+        "Registra tu vehículo para consultar sus alertas y reservar servicios." to "Register your vehicle to view alerts and book services.",
+        "Sin alertas" to "No alerts",
+        "Ver sensores OBD-II" to "View OBD-II sensors",
+        "Agendar cita" to "Book appointment",
+        "Mi taller asociado" to "My workshop",
+        "MI TALLER ASOCIADO" to "MY WORKSHOP",
+        "Cuando un taller te registre como cliente activo, verás aquí sus sedes y podrás agendar citas." to "Once a workshop registers you as an active customer, its branches will appear here for booking.",
+        "bahías libres hoy" to "free bays today",
+        "Hoy" to "Today",
+        "Selecciona una sede" to "Select a branch",
+        "Selecciona un vehículo" to "Select a vehicle",
+        "Notas para el taller" to "Notes for the workshop",
+        "Confirmar cita" to "Confirm appointment",
+        "Agregar vehículo" to "Add vehicle",
+        "Guardar vehículo" to "Save vehicle",
+        "Galería" to "Gallery",
+        "Cámara" to "Camera",
+        "Placa" to "License plate",
+        "Año" to "Year",
+        "Marca" to "Make",
+        "Modelo" to "Model",
+        "VIN" to "VIN"
     )
 
     @Synchronized
@@ -787,6 +923,36 @@ object AppTranslations {
 
     private fun translatePattern(text: String, language: AppLanguage): String? {
         if (language == AppLanguage.ENGLISH) {
+            Regex("^Salud (\\d+)%$").matchEntire(text)?.let { return "Health ${it.groupValues[1]}%" }
+            Regex("^(\\d+)/(\\d+) tareas$").matchEntire(text)?.let {
+                return "${it.groupValues[1]}/${it.groupValues[2]} tasks"
+            }
+            Regex("^(\\d+) de (\\d+) tareas completadas$").matchEntire(text)?.let {
+                return "${it.groupValues[1]} of ${it.groupValues[2]} tasks completed"
+            }
+            Regex("^Placa (.+) · VIN (.+)$").matchEntire(text)?.let {
+                return "License plate ${it.groupValues[1]} · VIN ${it.groupValues[2]}"
+            }
+            Regex("^Min: (.+)$").matchEntire(text)?.let { return "Min: ${it.groupValues[1]}" }
+            Regex("^Max: (.+)$").matchEntire(text)?.let { return "Max: ${it.groupValues[1]}" }
+            Regex("^Mín: (.+)$").matchEntire(text)?.let { return "Min: ${it.groupValues[1]}" }
+            Regex("^Máx: (.+)$").matchEntire(text)?.let { return "Max: ${it.groupValues[1]}" }
+            Regex("^Tienes (\\d+) alertas activas\\. Revisa el diagnóstico del vehículo\\.$").matchEntire(text)?.let {
+                return "You have ${it.groupValues[1]} active alerts. Check the vehicle diagnostics."
+            }
+            Regex("^Se detectaron (\\d+) alerta\\(s\\) DTC\\. Revisa la pestaña Vehículos\\.$").matchEntire(text)?.let {
+                return "${it.groupValues[1]} DTC alert(s) detected. Check the Vehicles tab."
+            }
+            Regex("^Tienes (\\d+) alertas DTC?\\.?$").matchEntire(text)?.let {
+                return "You have ${it.groupValues[1]} DTC alerts."
+            }
+            Regex("^Monto a pagar: (.+)$").matchEntire(text)?.let { return "Amount due: ${it.groupValues[1]}" }
+            Regex("^Taller cerrado para esta fecha(.*)$").matchEntire(text)?.let {
+                return "Workshop closed for this date${it.groupValues[1]}"
+            }
+            Regex("^Horario de atención: (.+)$").matchEntire(text)?.let {
+                return "Service hours: ${it.groupValues[1]}"
+            }
             Regex("^Bahía (\\d+)$").matchEntire(text)?.let { return "Bay " + it.groupValues[1] }
             Regex("^A (.+) km de tu ubicación$").matchEntire(text)?.let {
                 return "About " + it.groupValues[1] + " km from your location"
@@ -956,6 +1122,17 @@ object AppTranslations {
             Regex("^History\\s+(.+)$").matchEntire(text)?.let { return "Historial  " + it.groupValues[1] }
             Regex("^Upcoming\\s+(.+)$").matchEntire(text)?.let { return "Próximas  " + it.groupValues[1] }
             Regex("^Health (.+)%$").matchEntire(text)?.let { return "Salud " + it.groupValues[1] + "%" }
+            Regex("^(\\d+)/(\\d+) tasks$").matchEntire(text)?.let {
+                return "${it.groupValues[1]}/${it.groupValues[2]} tareas"
+            }
+            Regex("^(\\d+) of (\\d+) tasks completed$").matchEntire(text)?.let {
+                return "${it.groupValues[1]} de ${it.groupValues[2]} tareas completadas"
+            }
+            Regex("^License plate (.+) · VIN (.+)$").matchEntire(text)?.let {
+                return "Placa ${it.groupValues[1]} · VIN ${it.groupValues[2]}"
+            }
+            Regex("^Min: (.+)$").matchEntire(text)?.let { return "Mín: ${it.groupValues[1]}" }
+            Regex("^Max: (.+)$").matchEntire(text)?.let { return "Máx: ${it.groupValues[1]}" }
             Regex("^Signal (.+)$").matchEntire(text)?.let { return "Señal " + it.groupValues[1] }
             Regex("^Severity: (.+) • Suggested review in (.+) km$").matchEntire(text)?.let {
                 return "Severidad: " + it.groupValues[1] + " • Revisión sugerida en " + it.groupValues[2] + " km"
