@@ -1,11 +1,13 @@
 package com.tuxlogic.shiftiq.mobile
 
 import android.os.Bundle
+import androidx.biometric.BiometricPrompt
 import androidx.biometric.BiometricManager
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -53,6 +55,7 @@ import com.tuxlogic.shiftiq.mobile.core.navigation.AppDestination
 import com.tuxlogic.shiftiq.mobile.core.navigation.RoleBottomNavigationBar
 import com.tuxlogic.shiftiq.mobile.core.navigation.roleTabRoutes
 import com.tuxlogic.shiftiq.mobile.core.security.BiometricLockOverlay
+import com.tuxlogic.shiftiq.mobile.core.security.BiometricEnrollmentSheet
 import com.tuxlogic.shiftiq.mobile.core.security.BiometricPreferences
 import com.tuxlogic.shiftiq.mobile.feature.iam.application.usecase.LogoutUseCase
 import com.tuxlogic.shiftiq.mobile.feature.iam.presentation.branch.BranchSelectionScreen
@@ -138,6 +141,33 @@ class MainActivity : FragmentActivity() {
                 val backStackEntry by navController.currentBackStackEntryAsState()
                 var loginNavigationHandled by remember { mutableStateOf(false) }
                 var requestCreateAppointmentSheet by remember { mutableStateOf(false) }
+                var pendingBiometricEnrollmentUserId by remember { mutableStateOf<String?>(null) }
+                var pendingBiometricEnrollmentRole by remember { mutableStateOf<Role?>(null) }
+                var isBiometricEnrollmentAuthenticating by remember { mutableStateOf(false) }
+
+                fun navigateAfterLogin(role: Role) {
+                    val destination = if (role == Role.ROLE_USER) {
+                        AppDestination.CustomerDashboard.route
+                    } else {
+                        AppDestination.BranchSelection.route
+                    }
+                    navController.navigate(destination) {
+                        popUpTo(AppDestination.Login.route) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+
+                fun finishBiometricEnrollment(enabled: Boolean) {
+                    val userId = pendingBiometricEnrollmentUserId
+                    if (!userId.isNullOrBlank()) {
+                        BiometricPreferences.setEnabled(this@MainActivity, userId, enabled)
+                    }
+                    val role = pendingBiometricEnrollmentRole
+                    pendingBiometricEnrollmentUserId = null
+                    pendingBiometricEnrollmentRole = null
+                    isBiometricEnrollmentAuthenticating = false
+                    role?.let(::navigateAfterLogin)
+                }
 
                 LaunchedEffect(sessionState, sessionLoadFallbackUsed, loginNavigationHandled) {
                     val session = sessionState ?: return@LaunchedEffect
@@ -285,13 +315,21 @@ class MainActivity : FragmentActivity() {
                                     onLoginClick = { loginViewModel.login() },
                                     onLoginSuccess = { role ->
                                         loginNavigationHandled = true
-                                        val destination = if (role == Role.ROLE_USER) {
-                                            AppDestination.CustomerDashboard.route
-                                        } else {
-                                            AppDestination.BranchSelection.route
-                                        }
-                                        navController.navigate(destination) {
-                                            popUpTo(AppDestination.Login.route) { inclusive = true }
+                                        scope.launch {
+                                            val userId = sessionDataStore.userId.first()?.value?.toString().orEmpty()
+                                            val biometricAvailable = BiometricManager.from(this@MainActivity).canAuthenticate(
+                                                BiometricManager.Authenticators.BIOMETRIC_WEAK
+                                            ) == BiometricManager.BIOMETRIC_SUCCESS
+                                            val shouldOfferEnrollment = userId.isNotBlank() && biometricAvailable &&
+                                                !BiometricPreferences.isEnabled(this@MainActivity, userId) &&
+                                                !BiometricPreferences.hasPromptedEnrollment(this@MainActivity, userId)
+
+                                            if (shouldOfferEnrollment) {
+                                                pendingBiometricEnrollmentUserId = userId
+                                                pendingBiometricEnrollmentRole = role
+                                            } else {
+                                                navigateAfterLogin(role)
+                                            }
                                         }
                                     },
                                     onNavigateToRegister = {
@@ -311,7 +349,6 @@ class MainActivity : FragmentActivity() {
                                 com.tuxlogic.shiftiq.mobile.feature.iam.presentation.register.RegisterScreen(
                                     viewModel = registerViewModel,
                                     onBackToLogin = { navController.popBackStack() },
-                                    onNavigateToRecovery = { navController.navigate(AppDestination.ForgotPassword.route) },
                                     onRegistrationSuccess = {
                                         navController.navigate(AppDestination.CustomerDashboard.route) {
                                             popUpTo(AppDestination.Login.route) { inclusive = true }
@@ -337,6 +374,16 @@ class MainActivity : FragmentActivity() {
                                     uiState = uiState,
                                     onBranchSelected = branchViewModel::onBranchSelected,
                                     onConfirmClick = branchViewModel::confirmBranchSelection,
+                                    isOwnerAdmin = session.userRole == Role.ROLE_OWNER || session.userRole == Role.ROLE_ADMIN,
+                                    onManageBranches = { workshopId ->
+                                        if (workshopId.isNullOrBlank()) {
+                                            navController.navigate(AppDestination.WorkshopList.route)
+                                        } else {
+                                            navController.navigate(AppDestination.BranchManagement.createRoute(workshopId))
+                                        }
+                                    },
+                                    onNavigateToProfile = { navController.navigate(AppDestination.Profile.route) },
+                                    onRefresh = branchViewModel::loadBranches,
                                     onConfirmed = {
                                         navController.navigate(AppDestination.Dashboard.route) {
                                             popUpTo(AppDestination.BranchSelection.route) { inclusive = true }
@@ -547,7 +594,13 @@ class MainActivity : FragmentActivity() {
                                     onNavigateBack = { navController.popBackStack() },
                                     onLogout = onLogout,
                                     onNavigateToServiceCatalog = { navController.navigate(AppDestination.ServiceCatalog.route) },
-                                    onNavigateToBranches = { navController.navigate(AppDestination.BranchSelection.route) },
+                                    onNavigateToBranches = { workshopId ->
+                                        if (workshopId.isNullOrBlank()) {
+                                            navController.navigate(AppDestination.WorkshopList.route)
+                                        } else {
+                                            navController.navigate(AppDestination.BranchManagement.createRoute(workshopId))
+                                        }
+                                    },
                                     onNavigateToOperatingHours = { navController.navigate(AppDestination.OperatingHours.route) }
                                 )
                             }
@@ -714,7 +767,13 @@ class MainActivity : FragmentActivity() {
                                     onNavigateBack = { navController.popBackStack() },
                                     onLogout = onLogout,
                                     onNavigateToServiceCatalog = { navController.navigate(AppDestination.ServiceCatalog.route) },
-                                    onNavigateToBranches = { navController.navigate(AppDestination.BranchSelection.route) },
+                                    onNavigateToBranches = { workshopId ->
+                                        if (workshopId.isNullOrBlank()) {
+                                            navController.navigate(AppDestination.WorkshopList.route)
+                                        } else {
+                                            navController.navigate(AppDestination.BranchManagement.createRoute(workshopId))
+                                        }
+                                    },
                                     onNavigateToOperatingHours = { navController.navigate(AppDestination.OperatingHours.route) }
                                 )
                             }
@@ -812,6 +871,56 @@ class MainActivity : FragmentActivity() {
                                 )
                             }
 
+                        }
+
+                        if (pendingBiometricEnrollmentUserId != null && pendingBiometricEnrollmentRole != null) {
+                            BiometricEnrollmentSheet(
+                                isAuthenticating = isBiometricEnrollmentAuthenticating,
+                                onEnable = {
+                                    if (!isBiometricEnrollmentAuthenticating) {
+                                        isBiometricEnrollmentAuthenticating = true
+                                        val prompt = BiometricPrompt(
+                                            this@MainActivity,
+                                            ContextCompat.getMainExecutor(this@MainActivity),
+                                            object : BiometricPrompt.AuthenticationCallback() {
+                                                override fun onAuthenticationSucceeded(
+                                                    result: BiometricPrompt.AuthenticationResult
+                                                ) {
+                                                    finishBiometricEnrollment(enabled = true)
+                                                }
+
+                                                override fun onAuthenticationError(
+                                                    errorCode: Int,
+                                                    errString: CharSequence
+                                                ) {
+                                                    finishBiometricEnrollment(enabled = false)
+                                                }
+                                            }
+                                        )
+                                        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+                                            .setTitle(
+                                                AppTranslations.translate(
+                                                    "Desbloqueo biométrico",
+                                                    AppLanguageStore.current
+                                                )
+                                            )
+                                            .setSubtitle(
+                                                AppTranslations.translate(
+                                                    "Confirma tu identidad para activar el desbloqueo rápido",
+                                                    AppLanguageStore.current
+                                                )
+                                            )
+                                            .setNegativeButtonText(
+                                                AppTranslations.translate("Cancelar", AppLanguageStore.current)
+                                            )
+                                            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                                            .build()
+                                        runCatching { prompt.authenticate(promptInfo) }
+                                            .onFailure { finishBiometricEnrollment(enabled = false) }
+                                    }
+                                },
+                                onDismiss = { finishBiometricEnrollment(enabled = false) }
+                            )
                         }
                     }
                 }
