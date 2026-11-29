@@ -1,6 +1,7 @@
 package com.tuxlogic.shiftiq.mobile.feature.iam.infrastructure.remote.dto
 
 import com.google.gson.annotations.SerializedName
+import com.google.gson.JsonElement
 
 data class SignInRequestDto(
     @SerializedName(value = "email", alternate = ["username"])
@@ -24,8 +25,8 @@ data class AuthenticatedUserResponseDto(
     val id: String,
     @SerializedName("email")
     val email: String,
-    @SerializedName("role")
-    val role: String,
+    @SerializedName(value = "role", alternate = ["roles"])
+    val role: JsonElement? = null,
     @SerializedName(value = "token", alternate = ["accessToken"])
     val accessToken: String,
     @SerializedName("refreshToken")
@@ -54,7 +55,7 @@ data class UserResourceDto(
     @SerializedName("email")
     val email: String,
     @SerializedName(value = "role", alternate = ["roles"])
-    val role: String? = null
+    val role: JsonElement? = null
 )
 
 data class SendOtpRequestDto(
