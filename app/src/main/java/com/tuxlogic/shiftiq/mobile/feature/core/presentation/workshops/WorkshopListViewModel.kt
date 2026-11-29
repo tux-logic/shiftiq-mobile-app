@@ -42,27 +42,31 @@ class WorkshopListViewModel @Inject constructor(
     fun loadWorkshops() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            val session = sessionDataStore.sessionState.first()
-            val userId = session.userId?.toString()
+            try {
+                val session = sessionDataStore.sessionState.first()
+                val userId = session.userId?.toString()
 
-            if (userId == null) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = "Sesión no disponible") }
-                return@launch
-            }
-
-            // Consultamos perfil de dueño para obtener ownerId
-            val ownerResult = getOwnerProfileUseCase(userId)
-            ownerResult.onSuccess { owner ->
-                _uiState.update { it.copy(ownerId = owner.id, needsOwnerProfile = false) }
-                val workshopsResult = getWorkshopsUseCase(owner.id)
-                workshopsResult.onSuccess { list ->
-                    _uiState.update { it.copy(isLoading = false, workshops = list) }
-                }.onFailure { error ->
-                    _uiState.update { it.copy(isLoading = false, errorMessage = error.message) }
+                if (userId == null) {
+                    _uiState.update { it.copy(isLoading = false, errorMessage = "Sesión no disponible") }
+                    return@launch
                 }
-            }.onFailure {
-                // Si el dueño aún no existe, el usuario debe crear su perfil de dueño
-                _uiState.update { it.copy(isLoading = false, needsOwnerProfile = true) }
+
+                val ownerResult = getOwnerProfileUseCase(userId)
+                ownerResult.onSuccess { owner ->
+                    _uiState.update { it.copy(ownerId = owner.id, needsOwnerProfile = false) }
+                    val workshopsResult = getWorkshopsUseCase(owner.id)
+                    workshopsResult.onSuccess { list ->
+                        _uiState.update { it.copy(isLoading = false, workshops = list) }
+                    }.onFailure { error ->
+                        _uiState.update { it.copy(isLoading = false, errorMessage = error.message) }
+                    }
+                }.onFailure {
+                    _uiState.update { it.copy(isLoading = false, needsOwnerProfile = true) }
+                }
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(isLoading = false, errorMessage = error.message ?: "No se pudieron cargar los talleres.")
+                }
             }
         }
     }
