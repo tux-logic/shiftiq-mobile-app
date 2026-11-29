@@ -111,11 +111,17 @@ data class BranchResourceDto(
     @SerializedName("address")
     val address: String,
     @SerializedName("phone")
-    val phone: String,
+    val phone: String? = null,
+    @SerializedName("district")
+    val district: String? = null,
     @SerializedName("latitude")
     val latitude: Double? = null,
     @SerializedName("longitude")
-    val longitude: Double? = null
+    val longitude: Double? = null,
+    @SerializedName("coverImageUrl")
+    val coverImageUrl: String? = null,
+    @SerializedName("active")
+    val active: Boolean = true
 )
 
 data class BranchCatalogResourceDto(
@@ -139,6 +145,8 @@ data class BranchCatalogResourceDto(
     val latitude: Double? = null,
     @SerializedName("longitude")
     val longitude: Double? = null,
+    @SerializedName("coverImageUrl")
+    val coverImageUrl: String? = null,
     @SerializedName("averageRating")
     val averageRating: Double? = null,
     @SerializedName("reviewCount")
@@ -174,7 +182,13 @@ data class CreateBranchRequestDto(
     @SerializedName("address")
     val address: String,
     @SerializedName("phone")
-    val phone: String
+    val phone: String,
+    @SerializedName("coverImageUrl")
+    val coverImageUrl: String? = null,
+    @SerializedName("latitude")
+    val latitude: Double? = null,
+    @SerializedName("longitude")
+    val longitude: Double? = null
 )
 
 data class UpdateBranchRequestDto(
@@ -185,7 +199,13 @@ data class UpdateBranchRequestDto(
     @SerializedName("address")
     val address: String,
     @SerializedName("phone")
-    val phone: String
+    val phone: String,
+    @SerializedName("coverImageUrl")
+    val coverImageUrl: String? = null,
+    @SerializedName("latitude")
+    val latitude: Double? = null,
+    @SerializedName("longitude")
+    val longitude: Double? = null
 )
 
 // === Branch Subscriptions ===
