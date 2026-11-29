@@ -108,9 +108,10 @@ fun BranchSubscriptionResourceDto.toDomain(): BranchSubscription = BranchSubscri
     endDate = endDate
 )
 
-fun OwnerResourceDto.toDomain(): OwnerProfile = OwnerProfile(
+fun OwnerResourceDto.toDomain(fallbackUserId: UserId? = null): OwnerProfile = OwnerProfile(
     id = id,
-    userId = UserId(userId),
+    userId = userId?.takeIf { it.isNotBlank() }?.let { UserId(it) } ?: fallbackUserId
+        ?: error("La respuesta del owner no incluye userId."),
     firstName = firstName,
     lastName = lastName,
     documentType = documentType,
@@ -118,9 +119,10 @@ fun OwnerResourceDto.toDomain(): OwnerProfile = OwnerProfile(
     phone = phone
 )
 
-fun CustomerResourceDto.toDomain(): CustomerProfile = CustomerProfile(
+fun CustomerResourceDto.toDomain(fallbackUserId: UserId? = null): CustomerProfile = CustomerProfile(
     id = id,
-    userId = UserId(userId),
+    userId = userId?.takeIf { it.isNotBlank() }?.let { UserId(it) } ?: fallbackUserId
+        ?: error("La respuesta del cliente no incluye userId."),
     isCorporate = isCorporate ?: false,
     firstName = firstName,
     lastName = lastName,
@@ -150,14 +152,17 @@ fun UnifiedEmployeeSummaryDto.toDomain(): UnifiedEmployeeSummary = UnifiedEmploy
     phone = phone
 )
 
-fun UnifiedProfileResourceDto.toDomain(): UnifiedProfile = UnifiedProfile(
-    userId = UserId(userId),
-    profileImageUrl = profileImageUrl,
-    roles = roles,
-    owner = owner?.toDomain(),
-    employee = employee?.toDomain(),
-    customer = customer?.toDomain()
-)
+fun UnifiedProfileResourceDto.toDomain(): UnifiedProfile {
+    val profileUserId = UserId(userId)
+    return UnifiedProfile(
+        userId = profileUserId,
+        profileImageUrl = profileImageUrl,
+        roles = roles,
+        owner = owner?.toDomain(fallbackUserId = profileUserId),
+        employee = employee?.toDomain(),
+        customer = customer?.toDomain(fallbackUserId = profileUserId)
+    )
+}
 
 fun DocumentProfileLookupDto.toDomain(): DocumentProfileLookup = DocumentProfileLookup(
     profileType = profileType,
