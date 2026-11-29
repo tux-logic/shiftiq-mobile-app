@@ -61,7 +61,8 @@ data class WorkOrderTaskResourceDto(
     @SerializedName("evidenceImages") val evidenceImages: List<String>? = null,
     @SerializedName("products") val products: List<TaskProductResourceDto>? = null,
     @SerializedName("startedAt") val startedAt: String? = null,
-    @SerializedName("completedAt") val completedAt: String? = null
+    @SerializedName("completedAt") val completedAt: String? = null,
+    @SerializedName("createdAt") val createdAt: String? = null
 )
 
 data class WorkOrderResourceDto(
