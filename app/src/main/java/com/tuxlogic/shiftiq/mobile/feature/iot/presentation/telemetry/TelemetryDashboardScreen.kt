@@ -1,9 +1,12 @@
 package com.tuxlogic.shiftiq.mobile.feature.iot.presentation.telemetry
 
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,7 +34,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
@@ -49,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -60,6 +62,8 @@ import com.tuxlogic.shiftiq.mobile.core.designsystem.theme.ShiftIQSuccess
 import com.tuxlogic.shiftiq.mobile.core.designsystem.theme.Slate500
 import com.tuxlogic.shiftiq.mobile.core.designsystem.theme.Slate700
 import com.tuxlogic.shiftiq.mobile.core.localization.LocalizedText as Text
+import com.tuxlogic.shiftiq.mobile.core.localization.AppLanguageStore
+import com.tuxlogic.shiftiq.mobile.core.localization.AppTranslations
 import com.tuxlogic.shiftiq.mobile.feature.iot.domain.model.DtcAlert
 import com.tuxlogic.shiftiq.mobile.feature.iot.domain.model.DtcSeverity
 import com.tuxlogic.shiftiq.mobile.feature.iot.domain.model.DtcStatus
@@ -74,6 +78,7 @@ fun TelemetryDashboardRoute(
     viewModel: TelemetryDashboardViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     TelemetryDashboardScreen(
         uiState = uiState,
         onNavigateBack = onNavigateBack,
@@ -82,7 +87,17 @@ fun TelemetryDashboardRoute(
         onRefresh = viewModel::loadAlerts,
         onSelectSeverity = viewModel::selectSeverity,
         onSelectAlert = viewModel::selectAlert,
-        onLoadSensors = viewModel::loadSensors
+        onLoadSensors = viewModel::loadSensors,
+        onNoActiveTelemetry = {
+            Toast.makeText(
+                context,
+                AppTranslations.translate(
+                    "No hay vehículos con telemetría activa en esta sede.",
+                    AppLanguageStore.current
+                ),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     )
 }
 
@@ -96,20 +111,25 @@ fun TelemetryDashboardScreen(
     onSelectSeverity: (DtcSeverity?) -> Unit,
     onSelectAlert: (DtcAlert?) -> Unit,
     onLoadSensors: (DtcAlert) -> Unit,
+    onNoActiveTelemetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showingSensors by remember { mutableStateOf(false) }
     val selectedAlert = uiState.selectedAlert
+    BackHandler(enabled = selectedAlert != null) {
+        showingSensors = false
+        onSelectAlert(null)
+    }
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         when {
             showingSensors && selectedAlert != null -> ShiftIQPageHeader(
-                title = "Lectura de sensores",
-                subtitle = selectedAlert.vehiclePlate,
+                title = "Último Snapshot OBD-II",
+                subtitle = "${AppTranslations.translate("Vehículo", AppLanguageStore.current)} ${selectedAlert.vehiclePlate} · ${AppTranslations.translate("Lectura registrada", AppLanguageStore.current)}",
                 showBackButton = true,
                 onBackPressed = { showingSensors = false; onSelectAlert(null) }
             )
             selectedAlert != null -> ShiftIQPageHeader(
-                title = "Detalle del diagnóstico",
+                title = "${AppTranslations.translate("Diagnóstico", AppLanguageStore.current)} ${selectedAlert.dtcCode}",
                 subtitle = "${selectedAlert.vehiclePlate} · ${selectedAlert.vehicleModel}",
                 showBackButton = true,
                 onBackPressed = { onSelectAlert(null) }
@@ -139,6 +159,7 @@ fun TelemetryDashboardScreen(
                 onRefresh = onRefresh,
                 onSelectSeverity = onSelectSeverity,
                 onSelectAlert = onSelectAlert,
+                onNoActiveTelemetry = onNoActiveTelemetry,
                 onOpenWorkOrder = onCreateWorkOrderFromAlert,
                 onOpenLiveSensors = { alert ->
                     onSelectAlert(alert)
@@ -157,6 +178,7 @@ private fun TelemetryAlertList(
     onRefresh: () -> Unit,
     onSelectSeverity: (DtcSeverity?) -> Unit,
     onSelectAlert: (DtcAlert?) -> Unit,
+    onNoActiveTelemetry: () -> Unit,
     onOpenWorkOrder: (DtcAlert) -> Unit,
     onOpenLiveSensors: (DtcAlert) -> Unit
 ) {
@@ -177,8 +199,10 @@ private fun TelemetryAlertList(
                 }
                 Spacer(Modifier.weight(1f))
                 Button(
-                    onClick = { uiState.visibleAlerts.firstOrNull()?.let(onOpenLiveSensors) },
-                    enabled = uiState.visibleAlerts.isNotEmpty(),
+                    onClick = {
+                        val alert = uiState.visibleAlerts.firstOrNull()
+                        if (alert == null) onNoActiveTelemetry() else onOpenLiveSensors(alert)
+                    },
                     shape = RoundedCornerShape(20.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 13.dp, vertical = 8.dp)
                 ) {
@@ -188,18 +212,46 @@ private fun TelemetryAlertList(
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(
-                Triple(null, "Todas", uiState.allAlerts.count { it.status == DtcStatus.ACTIVE }),
-                Triple(DtcSeverity.CRITICAL, "Críticas", uiState.criticalCount),
-                Triple(DtcSeverity.MEDIUM, "Moderadas", uiState.moderateCount)
-            ).forEach { (severity, label, count) ->
-                FilterChip(
-                    selected = uiState.selectedSeverity == severity,
-                    onClick = { onSelectSeverity(severity) },
-                    label = { Text("$label $count") }
-                )
+        Column {
+            Row(
+                Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(
+                    Triple(null, "Todas", uiState.allAlerts.count { it.status == DtcStatus.ACTIVE }),
+                    Triple(DtcSeverity.CRITICAL, "Críticas", uiState.criticalCount),
+                    Triple(DtcSeverity.MEDIUM, "Moderadas", uiState.moderateCount)
+                ).forEach { (severity, label, count) ->
+                    val selected = uiState.selectedSeverity == severity
+                    Column(
+                        modifier = Modifier.weight(1f).clickable { onSelectSeverity(severity) },
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Row(
+                            modifier = Modifier.height(44.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                label,
+                                color = if (selected) PrimaryBlue else Color(0xFF64748B),
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
+                            )
+                            Text(
+                                count.toString(),
+                                color = if (selected) PrimaryBlue else Color(0xFF64748B),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Box(
+                            Modifier.fillMaxWidth().height(2.5.dp)
+                                .background(if (selected) PrimaryBlue else Color.Transparent)
+                        )
+                    }
+                }
             }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(ShiftIQBorderSlate.copy(alpha = .6f)))
         }
         if (uiState.isLoading) {
             CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally), color = PrimaryBlue)
@@ -209,8 +261,8 @@ private fun TelemetryAlertList(
             Card(colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, ShiftIQBorderSlate)) {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.Sensors, null, tint = PrimaryBlue, modifier = Modifier.size(36.dp))
-                    Text(if (uiState.allAlerts.isEmpty()) "No hay alertas de diagnóstico para esta sede." else "No hay alertas con esos filtros.", fontWeight = FontWeight.SemiBold)
-                    Text("Las alertas se consultan desde los dispositivos OBD-II activos.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (uiState.allAlerts.isEmpty()) "Sin DTC activos en la flota" else "No hay alertas con esos filtros.", fontWeight = FontWeight.SemiBold)
+                    Text(if (uiState.allAlerts.isEmpty()) "Todos los vehículos conectados operan dentro de parámetros" else "Las alertas se consultan desde los dispositivos OBD-II activos.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -296,11 +348,16 @@ private fun DtcDetailContent(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, ShiftIQBorderSlate), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(alert.dtcCode, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = severityColor(alert.severity))
-                Text("${alert.vehiclePlate} · ${alert.vehicleModel.ifBlank { "Vehículo" }}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("${alert.customerName.ifBlank { "Cliente" }} · ${alert.systemCategory.ifBlank { "Sistema del vehículo" }}")
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFF1E293B)) {
+                        Text(alert.dtcCode, Modifier.padding(horizontal = 10.dp, vertical = 4.dp), color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                    }
+                    Text(alert.severity.label(), color = severityColor(alert.severity), fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    Text(alert.timeAgo(), style = MaterialTheme.typography.labelSmall, color = Slate500)
+                }
                 Text(alert.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("${alert.severity.label()} · ${alert.status.label()} · ${alert.timeAgo()}", style = MaterialTheme.typography.bodySmall)
+                Text("${AppTranslations.translate("Sistema", AppLanguageStore.current)}: ${alert.systemCategory.ifBlank { AppTranslations.translate("Sistema del vehículo", AppLanguageStore.current) }}", style = MaterialTheme.typography.bodySmall, color = Slate500)
             }
         }
         if (alert.aiDiagnosticRecommendation.isNotBlank()) {
@@ -311,6 +368,7 @@ private fun DtcDetailContent(
                 }
             }
         }
+        Text("Parámetros Freeze Frame en el Momento del Fallo", fontWeight = FontWeight.Bold, color = Slate700)
         if (alert.freezeFrame.isNotEmpty()) {
             Card(colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, ShiftIQBorderSlate), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -358,11 +416,11 @@ private fun LiveSensorsContent(
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.HistoryToggleOff, null, tint = PrimaryBlue, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Lectura más reciente · ${alert.vehiclePlate}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text("Último snapshot sincronizado", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text("Desliza para actualizar", style = MaterialTheme.typography.labelSmall, color = Slate500)
             }
         }
-        Text("ÚLTIMAS LECTURAS DE SENSORES", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Slate500)
+        Text("LECTURAS DEL ÚLTIMO SNAPSHOT", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Slate500)
         when {
             isLoading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally), color = PrimaryBlue)
             snapshot != null -> {
@@ -383,8 +441,11 @@ private fun LiveSensorsContent(
                 }
                 Text("Lectura: ${snapshot.createdAt}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            else -> {
-                Text(errorMessage ?: "No hay lecturas de telemetría para este vehículo.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else -> Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp)) {
+                Icon(Icons.Default.Sensors, null, tint = PrimaryBlue, modifier = Modifier.size(38.dp))
+                Spacer(Modifier.height(14.dp))
+                Text("Sin snapshots registrados", fontWeight = FontWeight.Bold)
+                Text(errorMessage ?: "Desliza hacia abajo para consultar nuevas lecturas", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -464,10 +525,10 @@ private fun DtcStatus.label(): String = when (this) {
 private fun DtcAlert.timeAgo(): String {
     val instant = runCatching { Instant.parse(createdAt) }.getOrNull() ?: return createdAt
     val elapsed = Duration.between(instant, Instant.now()).seconds.coerceAtLeast(0)
-    return when {
-        elapsed < 60 -> "Ahora"
-        elapsed < 3600 -> "Hace ${elapsed / 60} min"
-        elapsed < 86400 -> "Hace ${elapsed / 3600} h"
-        else -> "Hace ${elapsed / 86400} días"
+    val (template, amount) = when {
+        elapsed < 3600 -> "Hace {n} min" to (elapsed / 60)
+        elapsed < 86400 -> "Hace {n} horas" to (elapsed / 3600)
+        else -> "Hace {n} días" to (elapsed / 86400)
     }
+    return AppTranslations.translate(template, AppLanguageStore.current).replace("{n}", amount.toString())
 }
