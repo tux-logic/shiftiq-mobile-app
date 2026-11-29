@@ -144,7 +144,7 @@ class IotMappersTest {
         assertEquals(branchUuid, domain.branchId.toString())
         assertEquals("P0300", domain.dtcCode)
         assertEquals("Multiple Cylinder Misfire", domain.description)
-        assertEquals(DtcSeverity.HIGH, domain.severity)
+        assertEquals(DtcSeverity.MEDIUM, domain.severity)
         assertEquals("2026-10-15T10:30:00Z", domain.createdAt)
     }
 

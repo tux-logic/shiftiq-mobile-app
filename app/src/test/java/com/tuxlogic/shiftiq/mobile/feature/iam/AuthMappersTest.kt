@@ -1,5 +1,6 @@
 package com.tuxlogic.shiftiq.mobile.feature.iam
 
+import com.google.gson.JsonPrimitive
 import com.tuxlogic.shiftiq.mobile.core.model.Role
 import com.tuxlogic.shiftiq.mobile.core.model.UserId
 import com.tuxlogic.shiftiq.mobile.feature.iam.infrastructure.mapper.toDomain
@@ -18,7 +19,7 @@ class AuthMappersTest {
         val dto = UserResourceDto(
             id = uuid.toString(),
             email = "test@example.com",
-            role = "ROLE_OWNER"
+            role = JsonPrimitive("ROLE_OWNER")
         )
 
         val domain = dto.toDomain()
@@ -47,7 +48,7 @@ class AuthMappersTest {
         val dto = AuthenticatedUserResponseDto(
             id = uuid.toString(),
             email = "admin@example.com",
-            role = "ROLE_ADMIN",
+            role = JsonPrimitive("ROLE_ADMIN"),
             accessToken = "access-token-123",
             refreshToken = "refresh-token-456"
         )
