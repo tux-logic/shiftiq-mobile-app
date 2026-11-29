@@ -48,7 +48,11 @@ fun WorkOrderTaskResourceDto.toDomain(): WorkOrderTask = WorkOrderTask(
     evidenceImages = evidenceImages ?: emptyList(),
     products = products?.map { it.toDomain() } ?: emptyList(),
     startedAt = startedAt,
-    completedAt = completedAt
+    completedAt = completedAt,
+    createdAt = createdAt,
+    hasResolvableMechanicAssignment = assignedMechanicId
+        ?.takeIf(String::isNotBlank)
+        ?.let { it != "ereg-unassigned" } == true
 )
 
 fun WorkOrderResourceDto.toDomain(): WorkOrder = WorkOrder(
