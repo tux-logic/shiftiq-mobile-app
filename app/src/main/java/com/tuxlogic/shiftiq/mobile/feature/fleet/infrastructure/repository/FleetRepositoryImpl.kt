@@ -100,7 +100,11 @@ class FleetRepositoryImpl @Inject constructor(
             customerId = customerId.toString(),
             vehicleId = vehicleId.toString(),
             scheduledStart = scheduledStart,
-            status = status,
+            status = if (status.equals("CONFIRMED", ignoreCase = true)) {
+                "PENDING"
+            } else {
+                status.uppercase()
+            },
             notes = notes
         )
         safeApiCall { fleetApiService.updateAppointment(appointmentId.toString(), request) }
