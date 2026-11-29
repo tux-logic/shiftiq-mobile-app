@@ -178,14 +178,20 @@ class CoreRepositoryImpl @Inject constructor(
         code: String,
         name: String,
         address: String,
-        phone: String
+        phone: String,
+        coverImageUrl: String?,
+        latitude: Double?,
+        longitude: Double?
     ): AppResult<Branch> = withContext(dispatchers.io) {
         val request = CreateBranchRequestDto(
             workshopId = workshopId,
             code = code,
             name = name,
             address = address,
-            phone = phone
+            phone = phone,
+            coverImageUrl = coverImageUrl,
+            latitude = latitude,
+            longitude = longitude
         )
         safeApiCall { coreApiService.createBranch(request) }
             .map { it.toDomain() }
@@ -196,13 +202,19 @@ class CoreRepositoryImpl @Inject constructor(
         code: String,
         name: String,
         address: String,
-        phone: String
+        phone: String,
+        coverImageUrl: String?,
+        latitude: Double?,
+        longitude: Double?
     ): AppResult<Branch> = withContext(dispatchers.io) {
         val request = UpdateBranchRequestDto(
             code = code,
             name = name,
             address = address,
-            phone = phone
+            phone = phone,
+            coverImageUrl = coverImageUrl,
+            latitude = latitude,
+            longitude = longitude
         )
         safeApiCall { coreApiService.updateBranch(branchId, request) }
             .map { it.toDomain() }
