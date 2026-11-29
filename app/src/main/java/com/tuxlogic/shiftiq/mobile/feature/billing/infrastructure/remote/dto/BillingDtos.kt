@@ -30,7 +30,9 @@ data class QuoteResourceDto(
     @SerializedName("discountPercentage") val discountPercentage: Double,
     @SerializedName("totalAmount") val totalAmount: Double,
     @SerializedName("status") val status: String,
-    @SerializedName("items") val items: List<QuoteItemDto>? = null
+    @SerializedName("items") val items: List<QuoteItemDto>? = null,
+    @SerializedName("vehiclePlate") val vehiclePlate: String? = null,
+    @SerializedName("vehicleModel") val vehicleModel: String? = null
 )
 
 // --- Vouchers & Payments DTOs ---
@@ -93,10 +95,15 @@ data class MercadoPagoPreferenceRequestDto(
     @SerializedName("customerName") val customerName: String? = null
 )
 
+data class PaymentSessionRequestDto(
+    @SerializedName("quoteId") val quoteId: String,
+    @SerializedName("provider") val provider: String = "MERCADO_PAGO"
+)
+
 data class MercadoPagoPreferenceResponseDto(
-    @SerializedName("preferenceId") val preferenceId: String,
-    @SerializedName("initPoint") val initPoint: String,
-    @SerializedName("sandboxInitPoint") val sandboxInitPoint: String,
+    @SerializedName(value = "preferenceId", alternate = ["sessionId"]) val preferenceId: String,
+    @SerializedName(value = "initPoint", alternate = ["checkoutUrl"]) val initPoint: String,
+    @SerializedName(value = "sandboxInitPoint", alternate = ["sandboxCheckoutUrl"]) val sandboxInitPoint: String,
     @SerializedName("amount") val amount: Double,
     @SerializedName("currency") val currency: String,
     @SerializedName("externalReference") val externalReference: String
