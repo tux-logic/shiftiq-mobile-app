@@ -1,6 +1,7 @@
 package com.tuxlogic.shiftiq.mobile.feature.billing.presentation
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -52,8 +54,10 @@ import androidx.compose.runtime.setValue
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -107,7 +111,6 @@ fun BillingDashboardScreen(
     modifier: Modifier = Modifier
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
-    var selectedVoucherType by remember { mutableStateOf<VoucherType?>(null) }
     var showCheckout by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -115,10 +118,6 @@ fun BillingDashboardScreen(
     val emitEligibleQuotes = remember(uiState.quotes, issuedQuoteIds) {
         uiState.quotes.filter { it.status == QuoteStatus.APPROVED && it.id !in issuedQuoteIds }
     }
-    val visibleVouchers = remember(uiState.vouchers, selectedVoucherType) {
-        uiState.vouchers.filter { selectedVoucherType == null || it.type == selectedVoucherType }
-    }
-
     BackHandler(enabled = showCheckout) { showCheckout = false }
     if (showCheckout) {
         CheckoutVoucherScreen(
@@ -160,20 +159,45 @@ fun BillingDashboardScreen(
                 onBackPressed = onNavigateBack
             )
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 12.dp)
             ) {
-                FilterChip(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    label = { Text("Comprobantes (${uiState.vouchers.size})") }
-                )
-                FilterChip(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    label = { Text("Cotizaciones (${uiState.quotes.size})") }
-                )
+                listOf(
+                    "Comprobantes" to uiState.vouchers.size,
+                    "Cotizaciones" to uiState.quotes.size
+                ).forEachIndexed { index, (label, count) ->
+                    val selected = selectedTab == index
+                    Column(
+                        modifier = Modifier.weight(1f).clickable { selectedTab = index },
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Row(
+                            modifier = Modifier.height(44.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                label,
+                                color = if (selected) PrimaryBlue else Color(0xFF64748B),
+                                fontSize = 13.5.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
+                            )
+                            if (count > 0) {
+                                Text(
+                                    count.toString(),
+                                    color = if (selected) PrimaryBlue else Color(0xFF64748B),
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                        Box(
+                            Modifier.fillMaxWidth().height(2.5.dp)
+                                .background(if (selected) PrimaryBlue else Color.Transparent)
+                        )
+                    }
+                }
             }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(ShiftIQBorderSlate.copy(alpha = 0.6f)))
             if (selectedTab == 0) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -181,14 +205,6 @@ fun BillingDashboardScreen(
                 ) {
                     BillingMetric("Facturación hoy", "S/ ${"%.2f".format(uiState.totalBilledToday)}", Modifier.weight(1f))
                     BillingMetric("Por cobrar", "${uiState.pendingPaymentsCount} comprobantes", Modifier.weight(1f))
-                }
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilterChip(selectedVoucherType == null, { selectedVoucherType = null }, label = { Text("Todos") })
-                    FilterChip(selectedVoucherType == VoucherType.RECEIPT, { selectedVoucherType = VoucherType.RECEIPT }, label = { Text("Boletas (B001)") })
-                    FilterChip(selectedVoucherType == VoucherType.INVOICE, { selectedVoucherType = VoucherType.INVOICE }, label = { Text("Facturas (F001)") })
                 }
             }
             PullToRefreshBox(
@@ -206,14 +222,14 @@ fun BillingDashboardScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) { Text(uiState.errorMessage, color = MaterialTheme.colorScheme.error) }
-                    selectedTab == 0 && visibleVouchers.isEmpty() -> BillingEmptyState("No se encontraron comprobantes emitidos")
+                    selectedTab == 0 && uiState.vouchers.isEmpty() -> BillingEmptyState("No se encontraron comprobantes emitidos")
                     selectedTab == 1 && uiState.quotes.isEmpty() -> BillingEmptyState("No hay cotizaciones registradas")
                     selectedTab == 0 -> LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 88.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        items(visibleVouchers, key = { it.id.toString() }) { voucher ->
+                        items(uiState.vouchers, key = { it.id.toString() }) { voucher ->
                             BillingRecordCard(
                                 title = "${voucher.series.orEmpty()}-${voucher.correlative.orEmpty()}".trim('-')
                                     .ifBlank { "Comprobante ${voucher.id.toString().take(8)}" },
