@@ -45,27 +45,37 @@ class EmployeeDashboardViewModel @Inject constructor(
     fun refresh() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
-            when (val result = getEmployeeAnalyticsSummary()) {
-                is AppResult.Success -> {
-                    val branchId = sessionDataStore.activeBranchId.first()
-                    val branchName = branchId?.let {
-                        (getBranchById(it.toString()) as? AppResult.Success)?.data?.name
-                    } ?: _uiState.value.activeBranchName
-                    val orders = branchId?.let { getWorkOrders(branchId = it) }
-                    val summary = if (orders is AppResult.Success) {
-                        enrichSummary(result.data, orders.data)
-                    } else {
-                        result.data
+            try {
+                when (val result = getEmployeeAnalyticsSummary()) {
+                    is AppResult.Success -> {
+                        val branchId = sessionDataStore.activeBranchId.first()
+                        val branchName = branchId?.let {
+                            (getBranchById(it.toString()) as? AppResult.Success)?.data?.name
+                        } ?: _uiState.value.activeBranchName
+                        val orders = branchId?.let { getWorkOrders(branchId = it) }
+                        val summary = if (orders is AppResult.Success) {
+                            enrichSummary(result.data, orders.data)
+                        } else {
+                            result.data
+                        }
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            activeBranchName = branchName,
+                            summary = summary,
+                            errorMessage = null
+                        )
                     }
-                    _uiState.value = EmployeeDashboardUiState(
+                    is AppResult.Failure -> _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        activeBranchName = branchName,
-                        summary = summary
+                        errorMessage = result.error.message
                     )
                 }
-                is AppResult.Failure -> _uiState.value = EmployeeDashboardUiState(
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (exception: Exception) {
+                _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    errorMessage = result.error.message
+                    errorMessage = exception.message ?: "No se pudo cargar el resumen."
                 )
             }
         }
