@@ -14,6 +14,7 @@ import com.tuxlogic.shiftiq.mobile.feature.billing.infrastructure.remote.dto.Dir
 import com.tuxlogic.shiftiq.mobile.feature.billing.infrastructure.remote.dto.EmitVoucherRequestDto
 import com.tuxlogic.shiftiq.mobile.feature.billing.infrastructure.remote.dto.MercadoPagoCheckoutRequestDto
 import com.tuxlogic.shiftiq.mobile.feature.billing.infrastructure.remote.dto.MercadoPagoPreferenceRequestDto
+import com.tuxlogic.shiftiq.mobile.feature.billing.infrastructure.remote.dto.PaymentSessionRequestDto
 import com.tuxlogic.shiftiq.mobile.feature.billing.infrastructure.remote.dto.RegisterPaymentRequestDto
 import com.tuxlogic.shiftiq.mobile.feature.billing.infrastructure.remote.dto.UpdateQuoteDiscountRequestDto
 import com.tuxlogic.shiftiq.mobile.feature.billing.domain.model.DocumentType
@@ -51,6 +52,10 @@ class BillingRepositoryImpl @Inject constructor(
                 dtos.map { it.toDomain() }
             }
         }
+
+    override suspend fun getMyQuotes(): AppResult<List<Quote>> = withContext(dispatchers.io) {
+        safeApiCall { billingApiService.getMyQuotes() }.map { dtos -> dtos.map { it.toDomain() } }
+    }
 
     override suspend fun getQuoteById(id: QuoteId): AppResult<Quote> =
         withContext(dispatchers.io) {
@@ -201,6 +206,17 @@ class BillingRepositoryImpl @Inject constructor(
         )
         safeApiCall {
             billingApiService.createMercadoPagoPreference(request)
+        }.map { it.toDomain() }
+    }
+
+    override suspend fun createPaymentSession(
+        quoteId: QuoteId,
+        provider: String
+    ): AppResult<PaymentPreference> = withContext(dispatchers.io) {
+        safeApiCall {
+            billingApiService.createPaymentSession(
+                PaymentSessionRequestDto(quoteId = quoteId.toString(), provider = provider)
+            )
         }.map { it.toDomain() }
     }
 
