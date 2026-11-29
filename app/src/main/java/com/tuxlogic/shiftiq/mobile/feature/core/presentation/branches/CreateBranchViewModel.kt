@@ -6,6 +6,8 @@ import com.tuxlogic.shiftiq.mobile.core.common.result.AppError
 import com.tuxlogic.shiftiq.mobile.core.common.result.onFailure
 import com.tuxlogic.shiftiq.mobile.core.common.result.onSuccess
 import com.tuxlogic.shiftiq.mobile.feature.core.application.usecase.CreateBranchUseCase
+import com.tuxlogic.shiftiq.mobile.feature.shared.application.usecase.UploadImageUseCase
+import com.tuxlogic.shiftiq.mobile.core.common.result.AppResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +26,10 @@ data class CreateBranchUiState(
     val addressError: String? = null,
     val phone: String = "",
     val phoneError: String? = null,
+    val coverImageUrl: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val isUploadingCover: Boolean = false,
     val isLoading: Boolean = false,
     val isSuccess: Boolean = false,
     val errorMessage: String? = null
@@ -31,7 +37,8 @@ data class CreateBranchUiState(
 
 @HiltViewModel
 class CreateBranchViewModel @Inject constructor(
-    private val createBranchUseCase: CreateBranchUseCase
+    private val createBranchUseCase: CreateBranchUseCase,
+    private val uploadImageUseCase: UploadImageUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CreateBranchUiState())
@@ -57,18 +64,53 @@ class CreateBranchViewModel @Inject constructor(
         _uiState.update { it.copy(phone = value, phoneError = null, errorMessage = null) }
     }
 
+    fun onCoverImageChanged(url: String?) {
+        _uiState.update { it.copy(coverImageUrl = url, errorMessage = null) }
+    }
+
+    fun onLocationChanged(latitude: Double, longitude: Double) {
+        _uiState.update { it.copy(latitude = latitude, longitude = longitude, errorMessage = null) }
+    }
+
+    fun uploadCoverImage(bytes: ByteArray, fileName: String, mimeType: String, onComplete: (String?) -> Unit) {
+        _uiState.update { it.copy(isUploadingCover = true, errorMessage = null) }
+        viewModelScope.launch {
+            val result = runCatching { uploadImageUseCase(bytes, fileName, mimeType, "uploads") }.getOrElse { error ->
+                _uiState.update { it.copy(isUploadingCover = false, errorMessage = error.message ?: "No se pudo subir la portada.") }
+                onComplete(null)
+                return@launch
+            }
+            when (result) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(isUploadingCover = false, coverImageUrl = result.data.url) }
+                    onComplete(result.data.url)
+                }
+                is AppResult.Failure -> {
+                    _uiState.update { it.copy(isUploadingCover = false, errorMessage = result.error.message) }
+                    onComplete(null)
+                }
+            }
+        }
+    }
+
     fun createBranch() {
         val current = _uiState.value
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
         viewModelScope.launch {
-            val result = createBranchUseCase(
+            val result = runCatching { createBranchUseCase(
                 workshopId = current.workshopId,
                 code = current.code,
                 name = current.name,
                 address = current.address,
-                phone = current.phone
-            )
+                phone = current.phone,
+                coverImageUrl = current.coverImageUrl,
+                latitude = current.latitude,
+                longitude = current.longitude
+            ) }.getOrElse { error ->
+                _uiState.update { it.copy(isLoading = false, errorMessage = error.message ?: "No se pudo registrar la sede.") }
+                return@launch
+            }
 
             result.onSuccess {
                 _uiState.update { it.copy(isLoading = false, isSuccess = true) }
