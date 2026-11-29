@@ -13,6 +13,7 @@ import com.tuxlogic.shiftiq.mobile.feature.analytics.domain.model.BranchDailySna
 import com.tuxlogic.shiftiq.mobile.feature.analytics.domain.model.BranchDailySummary
 import com.tuxlogic.shiftiq.mobile.feature.analytics.domain.model.NetworkAnalyticsSummary
 import com.tuxlogic.shiftiq.mobile.feature.analytics.domain.model.EmployeeAnalyticsSummary
+import com.tuxlogic.shiftiq.mobile.feature.analytics.domain.model.CustomerAnalyticsSummary
 import com.tuxlogic.shiftiq.mobile.feature.analytics.domain.repository.AnalyticsRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -71,5 +72,30 @@ class AnalyticsRepositoryImpl @Inject constructor(
             safeApiCall {
                 analyticsApiService.getEmployeeSummary()
             }.map { it.toDomain() }
+        }
+
+    override suspend fun getCustomerAnalyticsSummary(): AppResult<CustomerAnalyticsSummary> =
+        withContext(dispatchers.io) {
+            safeApiCall {
+                analyticsApiService.getCustomerSummary()
+            }.map { dto ->
+                CustomerAnalyticsSummary(
+                    customerId = dto.customerId,
+                    activeVehiclesCount = dto.activeVehiclesCount,
+                    activeDtcAlertsCount = dto.activeDtcAlertsCount,
+                    upcomingAppointmentsCount = dto.upcomingAppointmentsCount,
+                    activeWorkOrdersCount = dto.activeWorkOrdersCount,
+                    pendingQuotesCount = dto.pendingQuotesCount,
+                    upcomingAppointments = dto.upcomingAppointments.orEmpty().filterNotNull().map { appointment ->
+                        com.tuxlogic.shiftiq.mobile.feature.analytics.domain.model.CustomerUpcomingAppointment(
+                            appointmentId = appointment.appointmentId.orEmpty(),
+                            branchId = appointment.branchId.orEmpty(),
+                            vehicleId = appointment.vehicleId.orEmpty(),
+                            scheduledStart = appointment.scheduledStart,
+                            status = appointment.status?.ifBlank { "PENDING" } ?: "PENDING"
+                        )
+                    }
+                )
+            }
         }
 }
