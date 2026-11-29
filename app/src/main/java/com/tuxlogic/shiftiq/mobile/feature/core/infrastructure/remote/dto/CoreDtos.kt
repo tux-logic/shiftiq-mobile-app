@@ -414,8 +414,8 @@ data class UpdateProfileImageRequestDto(
 )
 
 data class UnifiedEmployeeSummaryDto(
-    @SerializedName("employeeId")
-    val employeeId: String,
+    @SerializedName(value = "employeeId", alternate = ["id"])
+    val employeeId: String? = null,
     @SerializedName("workshopId")
     val workshopId: String? = null,
     @SerializedName("firstName")
