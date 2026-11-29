@@ -1,6 +1,8 @@
 package com.tuxlogic.shiftiq.mobile.feature.fleet.infrastructure.repository
 
+import com.google.gson.Gson
 import com.tuxlogic.shiftiq.mobile.core.common.dispatchers.DispatcherProvider
+import com.tuxlogic.shiftiq.mobile.core.common.result.AppError
 import com.tuxlogic.shiftiq.mobile.core.common.result.AppResult
 import com.tuxlogic.shiftiq.mobile.core.common.result.map
 import com.tuxlogic.shiftiq.mobile.core.network.safeApiCall
@@ -9,6 +11,7 @@ import com.tuxlogic.shiftiq.mobile.feature.fleet.infrastructure.remote.api.Fleet
 import com.tuxlogic.shiftiq.mobile.feature.fleet.infrastructure.remote.dto.CreateAppointmentRequestDto
 import com.tuxlogic.shiftiq.mobile.feature.fleet.infrastructure.remote.dto.CreateCustomerRegistrationRequestDto
 import com.tuxlogic.shiftiq.mobile.feature.fleet.infrastructure.remote.dto.CreateEmployeeRegistrationRequestDto
+import com.tuxlogic.shiftiq.mobile.feature.fleet.infrastructure.remote.dto.EmployeeRegistrationDto
 import com.tuxlogic.shiftiq.mobile.feature.fleet.infrastructure.remote.dto.RejectEmployeeRegistrationRequestDto
 import com.tuxlogic.shiftiq.mobile.feature.fleet.infrastructure.remote.dto.RequestEmployeeJoinRequestDto
 import com.tuxlogic.shiftiq.mobile.feature.fleet.infrastructure.remote.dto.UpdateAppointmentRequestDto
@@ -27,6 +30,8 @@ class FleetRepositoryImpl @Inject constructor(
     private val fleetApiService: FleetApiService,
     private val dispatchers: DispatcherProvider
 ) : FleetRepository {
+
+    private val gson = Gson()
 
     // === Appointments ===
 
@@ -114,13 +119,29 @@ class FleetRepositoryImpl @Inject constructor(
         status: String?,
         employeeId: UUID?
     ): AppResult<List<EmployeeRegistration>> = withContext(dispatchers.io) {
-        safeApiCall {
+        when (val response = safeApiCall {
             fleetApiService.getEmployeeRegistrations(
                 branchId = branchId?.toString(),
                 status = status,
                 employeeId = employeeId?.toString()
             )
-        }.map { dtoList -> dtoList.map { it.toDomain() } }
+        }) {
+            is AppResult.Failure -> response
+            is AppResult.Success -> runCatching {
+                val elements = when {
+                    response.data.isJsonArray -> response.data.asJsonArray.toList()
+                    response.data.isJsonObject -> listOf(response.data)
+                    else -> emptyList()
+                }
+                elements.mapNotNull { element ->
+                    if (!element.isJsonObject) return@mapNotNull null
+                    gson.fromJson(element, EmployeeRegistrationDto::class.java).toDomain()
+                }
+            }.fold(
+                onSuccess = { AppResult.Success(it) },
+                onFailure = { AppResult.Failure(AppError.Unexpected(cause = it)) }
+            )
+        }
     }
 
     override suspend fun getEmployeeRegistrationById(id: UUID): AppResult<EmployeeRegistration> =
