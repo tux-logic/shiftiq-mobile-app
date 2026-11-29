@@ -17,5 +17,7 @@ data class WorkOrderTask(
     val evidenceImages: List<String> = emptyList(),
     val products: List<ReservedProduct> = emptyList(),
     val startedAt: String? = null,
-    val completedAt: String? = null
+    val completedAt: String? = null,
+    val createdAt: String? = null,
+    val hasResolvableMechanicAssignment: Boolean = false
 )
