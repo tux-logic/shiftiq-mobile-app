@@ -65,7 +65,10 @@ fun BranchResourceDto.toDomain(): Branch = Branch(
     address = address,
     phone = phone,
     latitude = latitude,
-    longitude = longitude
+    longitude = longitude,
+    coverImageUrl = coverImageUrl,
+    district = district,
+    active = active
 )
 
 fun BranchCatalogResourceDto.toDomain(): BranchCatalogItem = BranchCatalogItem(
@@ -79,6 +82,7 @@ fun BranchCatalogResourceDto.toDomain(): BranchCatalogItem = BranchCatalogItem(
     phone = phone.orEmpty(),
     latitude = latitude,
     longitude = longitude,
+    coverImageUrl = coverImageUrl,
     averageRating = averageRating ?: 0.0,
     reviewCount = reviewCount ?: 0,
     activeBaysCount = activeBaysCount ?: 0,
