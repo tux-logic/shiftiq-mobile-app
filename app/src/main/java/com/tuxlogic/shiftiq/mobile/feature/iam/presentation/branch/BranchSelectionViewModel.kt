@@ -43,7 +43,6 @@ data class BranchSelectionUiState(
     val selectedBranchId: String? = null,
     val isLoading: Boolean = true,
     val isConfirmed: Boolean = false,
-    val autoEnterSingleEmployeeBranch: Boolean = false,
     val errorMessage: String? = null
 )
 
@@ -68,7 +67,7 @@ class BranchSelectionViewModel @Inject constructor(
     fun loadBranches() {
         viewModelScope.launch {
             _uiState.update {
-                it.copy(isLoading = true, errorMessage = null, autoEnterSingleEmployeeBranch = false)
+                it.copy(isLoading = true, errorMessage = null)
             }
             val loadResult = runCatching { loadAccessibleBranches() }
             val branches = loadResult.getOrNull()
@@ -86,16 +85,11 @@ class BranchSelectionViewModel @Inject constructor(
             val activeBranchId = sessionDataStore.activeBranchId.firstOrNull()?.value?.toString()
             val selectedId = branches.firstOrNull { it.id == activeBranchId }?.id
                 ?: branches.firstOrNull()?.id
-            val autoEnterSingleEmployeeBranch =
-                sessionDataStore.sessionState.firstOrNull()?.userRole == com.tuxlogic.shiftiq.mobile.core.model.Role.ROLE_EMPLOYEE &&
-                    branches.size == 1
-
             _uiState.update {
                 it.copy(
                     isLoading = false,
                     branches = branches,
                     selectedBranchId = selectedId,
-                    autoEnterSingleEmployeeBranch = autoEnterSingleEmployeeBranch,
                     errorMessage = if (branches.isEmpty()) {
                         "No se encontraron sucursales asignadas a esta cuenta."
                     } else null
