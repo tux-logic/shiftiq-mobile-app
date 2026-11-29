@@ -49,3 +49,21 @@ data class EmployeeAssignedWorkOrderResourceDto(
     @SerializedName("assignedTasksCount") val assignedTasksCount: Int = 0,
     @SerializedName("pendingTasksCount") val pendingTasksCount: Int = 0
 )
+
+data class CustomerAnalyticsSummaryResourceDto(
+    @SerializedName("customerId") val customerId: String,
+    @SerializedName("activeVehiclesCount") val activeVehiclesCount: Int = 0,
+    @SerializedName("activeDtcAlertsCount") val activeDtcAlertsCount: Int = 0,
+    @SerializedName("upcomingAppointmentsCount") val upcomingAppointmentsCount: Int = 0,
+    @SerializedName("activeWorkOrdersCount") val activeWorkOrdersCount: Int = 0,
+    @SerializedName("pendingQuotesCount") val pendingQuotesCount: Int = 0,
+    @SerializedName("upcomingAppointments") val upcomingAppointments: List<CustomerUpcomingAppointmentResourceDto>? = null
+)
+
+data class CustomerUpcomingAppointmentResourceDto(
+    @SerializedName("appointmentId") val appointmentId: String? = null,
+    @SerializedName("branchId") val branchId: String? = null,
+    @SerializedName("vehicleId") val vehicleId: String? = null,
+    @SerializedName("scheduledStart") val scheduledStart: String? = null,
+    @SerializedName("status") val status: String? = null
+)
