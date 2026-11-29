@@ -17,6 +17,8 @@ interface BillingRepository {
 
     suspend fun getQuotes(branchId: BranchId? = null): AppResult<List<Quote>>
 
+    suspend fun getMyQuotes(): AppResult<List<Quote>>
+
     suspend fun getQuoteById(id: QuoteId): AppResult<Quote>
 
     suspend fun createQuote(
@@ -72,6 +74,11 @@ interface BillingRepository {
         customerDocumentType: DocumentType? = null,
         customerDocumentNumber: String? = null,
         customerName: String? = null
+    ): AppResult<PaymentPreference>
+
+    suspend fun createPaymentSession(
+        quoteId: QuoteId,
+        provider: String = "MERCADO_PAGO"
     ): AppResult<PaymentPreference>
 
     suspend fun confirmMercadoPagoCheckout(

@@ -3,7 +3,9 @@ package com.tuxlogic.shiftiq.mobile.core.designsystem.components
 import android.graphics.Color as AndroidColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -37,6 +39,7 @@ fun ShiftIQPositronMap(
     modifier: Modifier = Modifier,
     selectedPinId: String? = pins.firstOrNull()?.id,
     onPinClick: (String) -> Unit = {},
+    onCoordinateClick: ((latitude: Double, longitude: Double) -> Unit)? = null,
     onMapReady: (MapLibreMapController) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -46,6 +49,9 @@ fun ShiftIQPositronMap(
         MapView(context).apply { onCreate(null) }
     }
     val controller = remember { MapLibreMapController() }
+    val currentOnPinClick by rememberUpdatedState(onPinClick)
+    val currentOnCoordinateClick by rememberUpdatedState(onCoordinateClick)
+    val currentOnMapReady by rememberUpdatedState(onMapReady)
 
     DisposableEffect(lifecycleOwner, mapView) {
         val observer = LifecycleEventObserver { _, event ->
@@ -79,15 +85,21 @@ fun ShiftIQPositronMap(
                         controller.renderPins(pins, selectedPinId)
                         controller.fitPins(pins)
                         map.addOnMapClickListener { point ->
-                            val id = controller.nearestPinId(point, pins)
-                            if (id != null) {
-                                onPinClick(id)
+                            val coordinateClick = currentOnCoordinateClick
+                            if (coordinateClick != null) {
+                                coordinateClick(point.latitude, point.longitude)
                                 true
                             } else {
-                                false
+                                val id = controller.nearestPinId(point, pins)
+                                if (id != null) {
+                                    currentOnPinClick(id)
+                                    true
+                                } else {
+                                    false
+                                }
                             }
                         }
-                        onMapReady(controller)
+                        currentOnMapReady(controller)
                     }
                 }
             }

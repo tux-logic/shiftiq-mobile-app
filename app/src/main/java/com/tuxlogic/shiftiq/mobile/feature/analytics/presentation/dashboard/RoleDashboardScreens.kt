@@ -131,8 +131,8 @@ fun OwnerDashboardScreen(
     Column(modifier.fillMaxSize().background(DashboardBackground)) {
         RoleDashboardHeader(
             title = uiState.activeBranchName,
-            subtitle = "Panel ejecutivo",
-            badgeLabel = "PROPIETARIO · ADMIN",
+            subtitle = "Panel Ejecutivo del Taller · ShiftIQ",
+            badgeLabel = "PROPIETARIO / ADMIN",
             onTitleClick = onSwitchBranch,
             actions = {
                 DashboardHeaderAction(Icons.Default.Groups, "Directorio de clientes", onNavigateToCustomerDirectory)
@@ -607,14 +607,33 @@ private fun OwnerExecutiveOverviewCard(
                 Modifier.fillMaxWidth().clickable(onClick = onOpenBilling),
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
                     Text("Ingresos del mes", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     networkSummary?.let {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Red", style = MaterialTheme.typography.labelMedium, color = PrimaryBlue, fontWeight = FontWeight.SemiBold)
-                            Text(it.totalNetworkRevenue.formatted(), style = MaterialTheme.typography.labelMedium, color = PrimaryBlue, fontWeight = FontWeight.SemiBold)
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = PrimaryBlue.copy(alpha = 0.06f),
+                            border = BorderStroke(1.dp, PrimaryBlue.copy(alpha = 0.18f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Red:", style = MaterialTheme.typography.labelSmall, color = PrimaryBlue, fontWeight = FontWeight.Bold)
+                                Text(it.totalNetworkRevenue.formatted(), style = MaterialTheme.typography.labelSmall, color = PrimaryBlue, fontWeight = FontWeight.Bold)
+                            }
                         }
-                    }
+                    } ?: Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = Color(0xFF94A3B8)
+                    )
                 }
                 Text(summary.totalRevenue.formatted(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
             }

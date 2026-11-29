@@ -35,8 +35,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.DesignServices
@@ -104,7 +106,7 @@ fun ProfileRoute(
     onNavigateBack: () -> Unit,
     onLogout: () -> Unit,
     onNavigateToServiceCatalog: () -> Unit = {},
-    onNavigateToBranches: () -> Unit = {},
+    onNavigateToBranches: (String?) -> Unit = {},
     onNavigateToOperatingHours: () -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
@@ -133,7 +135,7 @@ fun ProfileScreen(
     onNavigateBack: () -> Unit,
     onLogout: () -> Unit,
     onNavigateToServiceCatalog: () -> Unit,
-    onNavigateToBranches: () -> Unit,
+    onNavigateToBranches: (String?) -> Unit,
     onNavigateToOperatingHours: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -276,6 +278,29 @@ fun ProfileScreen(
                     ProfileInfoRow("Correo", uiState.email)
                 }
 
+                if (uiState.isCustomer) {
+                    ProfileSectionCard(
+                        icon = Icons.Default.Storefront,
+                        title = "MI TALLER ASOCIADO"
+                    ) {
+                        if (uiState.customerBranches.isEmpty()) {
+                            Text(
+                                "Cuando un taller te registre como cliente activo, verás aquí sus sedes y podrás agendar citas.",
+                                color = ProfileMuted,
+                                fontSize = 12.5.sp
+                            )
+                        } else {
+                            uiState.customerBranches.forEachIndexed { index, branch ->
+                                CustomerWorkshopCard(
+                                    branch = branch,
+                                    schedule = uiState.customerBranchSchedules[branch.branchId]
+                                )
+                                if (index != uiState.customerBranches.lastIndex) Spacer(Modifier.height(10.dp))
+                            }
+                        }
+                    }
+                }
+
                 if (uiState.isOwnerAdmin || uiState.isEmployee) {
                     ProfileSectionCard(
                         icon = if (uiState.isOwnerAdmin) Icons.Default.Business else Icons.Default.Storefront,
@@ -306,7 +331,7 @@ fun ProfileScreen(
                             icon = Icons.Default.Storefront,
                             title = "Sedes del taller",
                             subtitle = "Cambia o administra la sede activa",
-                            onClick = onNavigateToBranches
+                            onClick = { onNavigateToBranches(uiState.activeWorkshopId) }
                         )
                         ProfileActionDivider()
                         ProfileActionTile(
@@ -552,6 +577,129 @@ private fun ProfileInfoRow(label: String, value: String) {
 }
 
 @Composable
+private fun CustomerWorkshopCard(
+    branch: com.tuxlogic.shiftiq.mobile.feature.core.domain.model.BranchCatalogItem,
+    schedule: ProfileBranchSchedule?
+) {
+    Column(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.White)
+            .border(1.dp, ProfileBorder, RoundedCornerShape(18.dp))
+    ) {
+        Box(
+            Modifier.fillMaxWidth().height(112.dp)
+                .background(Brush.linearGradient(listOf(ProfileNavy, PrimaryBlue))),
+            contentAlignment = Alignment.Center
+        ) {
+            if (!branch.coverImageUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = branch.coverImageUrl,
+                    contentDescription = branch.displayName,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Icon(Icons.Default.Storefront, null, tint = Color.White.copy(alpha = .72f), modifier = Modifier.size(40.dp))
+            }
+        }
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Row(verticalAlignment = Alignment.Top) {
+                Box(
+                    Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(PrimaryBlue.copy(alpha = .1f)),
+                    contentAlignment = Alignment.Center
+                ) { Icon(Icons.Default.Storefront, null, tint = PrimaryBlue, modifier = Modifier.size(22.dp)) }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        branch.workshopBrandName.ifBlank { branch.branchName },
+                        color = Color(0xFF1E293B), fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        if (branch.branchCode.isNotBlank()) "${branch.branchName} · ${branch.branchCode}" else branch.branchName,
+                        color = Color(0xFF475569), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold
+                    )
+                }
+                if (branch.averageRating > 0) {
+                    Surface(shape = RoundedCornerShape(10.dp), color = Color(0xFFFEF3C7)) {
+                        Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Star, null, tint = Color(0xFFD97706), modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text("%.1f".format(branch.averageRating), color = Color(0xFF92400E), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
+                }
+            }
+            if (branch.address.isNotBlank()) ProfileWorkshopInfoRow(Icons.Default.LocationOn, branch.address)
+            if (branch.phone.isNotBlank()) ProfileWorkshopInfoRow(Icons.Default.Phone, branch.phone)
+            schedule?.let { ProfileWorkshopInfoRow(Icons.Default.Schedule, it.todaySummary()) }
+            if (branch.activeBaysCount > 0) {
+                Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF1F5F9)) {
+                    Text(
+                        "${branch.freeBaysToday}/${branch.activeBaysCount} ${AppTranslations.translate("bahías libres hoy", AppLanguageStore.current)}",
+                        color = if (branch.freeBaysToday > 0) Color(0xFF16835D) else Color(0xFF475569),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileWorkshopInfoRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String
+) {
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(icon, null, tint = ProfileMuted, modifier = Modifier.size(15.dp))
+        Text(text, color = Color(0xFF475569), fontSize = 12.5.sp, lineHeight = 17.sp)
+    }
+}
+
+private fun ProfileBranchSchedule.todaySummary(): String {
+    val today = java.time.LocalDate.now()
+    val exception = exceptions.firstOrNull { it.date == today.toString() }
+    val isOpen: Boolean
+    val openTime: String?
+    val closeTime: String?
+    val reason: String?
+    if (exception != null) {
+        isOpen = exception.open
+        openTime = exception.openTime
+        closeTime = exception.closeTime
+        reason = exception.reason
+    } else {
+        val day = weeklyDays.firstOrNull { it.dayOfWeek.equals(today.dayOfWeek.name, ignoreCase = true) }
+        isOpen = day?.open ?: true
+        openTime = formatTime(day?.openTime) ?: if (isOpen) "08:30" else null
+        closeTime = formatTime(day?.closeTime) ?: if (isOpen) "18:00" else null
+        reason = null
+    }
+    val language = AppLanguageStore.current
+    val todayLabel = AppTranslations.translate("Hoy", language)
+    val formattedOpen = formatTime(openTime)
+    val formattedClose = formatTime(closeTime)
+    val range = if (isOpen && formattedOpen != null && formattedClose != null) {
+        "$formattedOpen - $formattedClose"
+    } else {
+        AppTranslations.translate("Cerrado", language)
+    }
+    return "$todayLabel: $range${reason?.takeIf(String::isNotBlank)?.let { " ($it)" }.orEmpty()}"
+}
+
+private fun formatTime(raw: String?): String? = runCatching {
+    java.time.LocalTime.parse(raw?.trim().orEmpty()).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+}.getOrNull()
+
+@Composable
 private fun ProfileActionTile(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
@@ -590,9 +738,10 @@ private fun EditProfileSheet(
 ) {
     val employee = uiState.profile?.employee
     val owner = uiState.profile?.owner
-    var firstName by remember(uiState.profile) { mutableStateOf(employee?.firstName ?: owner?.firstName.orEmpty()) }
-    var lastName by remember(uiState.profile) { mutableStateOf(employee?.lastName ?: owner?.lastName.orEmpty()) }
-    var phone by remember(uiState.profile) { mutableStateOf(employee?.phone ?: owner?.phone.orEmpty()) }
+    val customer = uiState.profile?.customer
+    var firstName by remember(uiState.profile) { mutableStateOf(employee?.firstName ?: owner?.firstName ?: customer?.firstName.orEmpty()) }
+    var lastName by remember(uiState.profile) { mutableStateOf(employee?.lastName ?: owner?.lastName ?: customer?.lastName.orEmpty()) }
+    var phone by remember(uiState.profile) { mutableStateOf(employee?.phone ?: owner?.phone ?: customer?.phone.orEmpty()) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {

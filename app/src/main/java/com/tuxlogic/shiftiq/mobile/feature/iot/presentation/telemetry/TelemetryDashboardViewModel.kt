@@ -54,6 +54,7 @@ class TelemetryDashboardViewModel @Inject constructor(
 
     fun loadAlerts() = viewModelScope.launch {
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        try {
         val branchId = sessionDataStore.activeBranchId.first()
         if (branchId == null) {
             _uiState.update { it.copy(branchId = null, activeBranchName = "Sede Principal", allAlerts = emptyList(), isLoading = false, errorMessage = "Selecciona una sede activa para consultar la telemetría.") }
@@ -71,35 +72,9 @@ class TelemetryDashboardViewModel @Inject constructor(
                     when (val result = repository.getRegistrationDtcAlerts(registration.id)) {
                         is AppResult.Success -> {
                             if (result.data.isEmpty()) return@forEach
-
-                            val vehicle = (repository.getVehicleById(registration.vehicleId) as? AppResult.Success)?.data
-                            val snapshots = (repository.getRegistrationTelemetryHistory(
-                                registration.id,
-                                page = 0,
-                                size = 100
-                            ) as? AppResult.Success)?.data.orEmpty().associateBy { it.id }
-
-                            alerts += result.data.map { alert ->
-                                val snapshot = snapshots[alert.telemetrySnapshotId]
-                                alert.copy(
-                                    branchId = registration.branchId,
-                                    vehicleId = registration.vehicleId.toString(),
-                                    vehiclePlate = vehicle?.plateNumber?.value
-                                        ?: alert.vehiclePlate,
-                                    vehicleModel = vehicle?.let { "${it.brand} ${it.model} ${it.year}".trim() }
-                                        ?.takeIf(String::isNotBlank)
-                                        ?: alert.vehicleModel,
-                                    freezeFrame = snapshot?.let {
-                                        mapOf(
-                                            "RPM del motor" to "${it.rpm} rpm",
-                                            "Temperatura" to "${it.temperature} °C",
-                                            "Velocidad" to "${it.speedKmh} km/h",
-                                            "Combustible" to "${it.fuelLevelPercent}%",
-                                            "Odómetro" to "${it.odometerKm} km"
-                                        )
-                                    } ?: alert.freezeFrame
-                                )
-                            }
+                            // Flutter uses the alert resource directly; keep the same request path
+                            // and avoid extra vehicle/history requests for every registration.
+                            alerts += result.data
                         }
                         is AppResult.Failure -> if (firstError == null) firstError = result.error.message
                     }
@@ -113,17 +88,25 @@ class TelemetryDashboardViewModel @Inject constructor(
                 }
             }
         }
+        } catch (error: Exception) {
+            _uiState.update {
+                it.copy(isLoading = false, errorMessage = error.message ?: "No se pudieron cargar las alertas IoT.")
+            }
+        }
     }
 
     fun selectStatus(status: DtcStatus?) = _uiState.update { it.copy(selectedStatus = status) }
     fun selectSeverity(severity: DtcSeverity?) = _uiState.update { it.copy(selectedSeverity = severity) }
     fun selectAlert(alert: DtcAlert?) = _uiState.update { it.copy(selectedAlert = alert, sensorSnapshot = null) }
 
-    fun markAlertAsResolved() = _uiState.update {
-        it.copy(
-            selectedAlert = null,
-            errorMessage = "No se pudo actualizar el estado de la alerta: el backend todavía no permite esta operación."
-        )
+    fun markAlertAsResolved() {
+        val alertId = _uiState.value.selectedAlert?.id?.toString()
+        val error = if (alertId == null) {
+            "Error updating DTC status: DTC status update endpoint is not available."
+        } else {
+            "Error updating DTC status: UnimplementedError: DTC status update endpoint is not available for alertId=$alertId"
+        }
+        _uiState.update { it.copy(selectedAlert = null, errorMessage = error) }
     }
 
     fun loadSensors(alert: DtcAlert) = viewModelScope.launch {
@@ -133,7 +116,13 @@ class TelemetryDashboardViewModel @Inject constructor(
             return@launch
         }
         _uiState.update { it.copy(isLoadingSensors = true, errorMessage = null) }
-        when (val result = repository.getVehicleTelemetryHistory(VehicleId(vehicleId), page = 0, size = 20)) {
+        val result = runCatching {
+            repository.getVehicleTelemetryHistory(VehicleId(vehicleId), page = 0, size = 20)
+        }.getOrElse { error ->
+            _uiState.update { it.copy(isLoadingSensors = false, errorMessage = error.message ?: "No se pudo cargar la telemetría.") }
+            return@launch
+        }
+        when (result) {
             is AppResult.Success -> _uiState.update {
                 it.copy(isLoadingSensors = false, sensorSnapshot = result.data.maxByOrNull(TelemetrySnapshot::createdAt))
             }

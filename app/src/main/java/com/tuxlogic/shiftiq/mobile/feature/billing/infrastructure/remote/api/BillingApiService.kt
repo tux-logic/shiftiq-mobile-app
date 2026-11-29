@@ -6,6 +6,7 @@ import com.tuxlogic.shiftiq.mobile.feature.billing.infrastructure.remote.dto.Emi
 import com.tuxlogic.shiftiq.mobile.feature.billing.infrastructure.remote.dto.MercadoPagoCheckoutRequestDto
 import com.tuxlogic.shiftiq.mobile.feature.billing.infrastructure.remote.dto.MercadoPagoPreferenceRequestDto
 import com.tuxlogic.shiftiq.mobile.feature.billing.infrastructure.remote.dto.MercadoPagoPreferenceResponseDto
+import com.tuxlogic.shiftiq.mobile.feature.billing.infrastructure.remote.dto.PaymentSessionRequestDto
 import com.tuxlogic.shiftiq.mobile.feature.billing.infrastructure.remote.dto.QuoteResourceDto
 import com.tuxlogic.shiftiq.mobile.feature.billing.infrastructure.remote.dto.RegisterPaymentRequestDto
 import com.tuxlogic.shiftiq.mobile.feature.billing.infrastructure.remote.dto.UpdateQuoteDiscountRequestDto
@@ -32,6 +33,9 @@ interface BillingApiService {
     suspend fun getQuotes(
         @Query("branchId") branchId: String
     ): Response<List<QuoteResourceDto>>
+
+    @GET("api/v1/quotes/me")
+    suspend fun getMyQuotes(): Response<List<QuoteResourceDto>>
 
     @GET("api/v1/quotes/{id}")
     suspend fun getQuoteById(
@@ -93,6 +97,11 @@ interface BillingApiService {
     @POST("api/v1/payments/mercadopago/preferences")
     suspend fun createMercadoPagoPreference(
         @Body request: MercadoPagoPreferenceRequestDto
+    ): Response<MercadoPagoPreferenceResponseDto>
+
+    @POST("api/v1/payments/sessions")
+    suspend fun createPaymentSession(
+        @Body request: PaymentSessionRequestDto
     ): Response<MercadoPagoPreferenceResponseDto>
 
     @POST("api/v1/checkouts/mercadopago")

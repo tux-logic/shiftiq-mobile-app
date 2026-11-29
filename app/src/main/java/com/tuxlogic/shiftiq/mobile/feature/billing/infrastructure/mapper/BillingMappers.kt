@@ -39,7 +39,9 @@ fun QuoteResourceDto.toDomain(): Quote = Quote(
     discountPercentage = discountPercentage,
     totalAmount = Money(totalAmount),
     status = runCatching { QuoteStatus.valueOf(status.uppercase()) }.getOrDefault(QuoteStatus.DRAFT),
-    items = items?.map { it.toDomain() } ?: emptyList()
+    items = items?.map { it.toDomain() } ?: emptyList(),
+    vehiclePlate = vehiclePlate.orEmpty(),
+    vehicleModel = vehicleModel.orEmpty()
 )
 
 fun PaymentDto.toDomain(): Payment = Payment(

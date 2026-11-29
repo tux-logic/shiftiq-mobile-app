@@ -59,7 +59,10 @@ class CreateBranchUseCase @Inject constructor(
         code: String,
         name: String,
         address: String,
-        phone: String
+        phone: String,
+        coverImageUrl: String? = null,
+        latitude: Double? = null,
+        longitude: Double? = null
     ): AppResult<Branch> {
         val trimmedCode = code.trim().uppercase()
         val trimmedName = name.trim()
@@ -78,16 +81,15 @@ class CreateBranchUseCase @Inject constructor(
         if (trimmedAddress.isBlank()) {
             return AppResult.Failure(AppError.Validation(details = "address", message = "Physical address is required"))
         }
-        if (trimmedPhone.isBlank()) {
-            return AppResult.Failure(AppError.Validation(details = "phone", message = "Phone number is required"))
-        }
-
         return coreRepository.createBranch(
             workshopId = workshopId,
             code = trimmedCode,
             name = trimmedName,
             address = trimmedAddress,
-            phone = trimmedPhone
+            phone = trimmedPhone,
+            coverImageUrl = coverImageUrl,
+            latitude = latitude,
+            longitude = longitude
         )
     }
 }
@@ -100,7 +102,10 @@ class UpdateBranchUseCase @Inject constructor(
         code: String,
         name: String,
         address: String,
-        phone: String
+        phone: String,
+        coverImageUrl: String? = null,
+        latitude: Double? = null,
+        longitude: Double? = null
     ): AppResult<Branch> {
         val trimmedCode = code.trim().uppercase()
         val trimmedName = name.trim()
@@ -119,16 +124,15 @@ class UpdateBranchUseCase @Inject constructor(
         if (trimmedAddress.isBlank()) {
             return AppResult.Failure(AppError.Validation(details = "address", message = "Physical address is required"))
         }
-        if (trimmedPhone.isBlank()) {
-            return AppResult.Failure(AppError.Validation(details = "phone", message = "Phone number is required"))
-        }
-
         return coreRepository.updateBranch(
             branchId = branchId,
             code = trimmedCode,
             name = trimmedName,
             address = trimmedAddress,
-            phone = trimmedPhone
+            phone = trimmedPhone,
+            coverImageUrl = coverImageUrl,
+            latitude = latitude,
+            longitude = longitude
         )
     }
 }

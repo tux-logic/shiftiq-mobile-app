@@ -63,14 +63,20 @@ interface CoreRepository {
         code: String,
         name: String,
         address: String,
-        phone: String
+        phone: String,
+        coverImageUrl: String? = null,
+        latitude: Double? = null,
+        longitude: Double? = null
     ): AppResult<Branch>
     suspend fun updateBranch(
         branchId: String,
         code: String,
         name: String,
         address: String,
-        phone: String
+        phone: String,
+        coverImageUrl: String? = null,
+        latitude: Double? = null,
+        longitude: Double? = null
     ): AppResult<Branch>
     suspend fun setActiveBranch(branchId: BranchId): AppResult<Unit>
 

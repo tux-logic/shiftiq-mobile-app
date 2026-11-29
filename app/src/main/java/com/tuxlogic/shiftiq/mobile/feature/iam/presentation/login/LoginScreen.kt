@@ -60,10 +60,8 @@ fun LoginScreen(
         }
     }
 
-    val showEmailError =
-        (uiState.email.isNotEmpty() && !uiState.isEmailFormatValid) || uiState.emailError != null
-    val showPasswordError =
-        (uiState.password.isNotEmpty() && uiState.password.length < 8) || uiState.passwordError != null
+    val showEmailError = uiState.emailError != null
+    val showPasswordError = uiState.passwordError != null
 
     AuthScaffold(
         title = "Bienvenido de vuelta",
@@ -112,7 +110,7 @@ fun LoginScreen(
             hint = "tu@correo.com",
             leadingIcon = mailOutline,
             isError = showEmailError,
-            errorMessage = uiState.emailError ?: "Ingresa un correo electrónico válido",
+            errorMessage = uiState.emailError,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Email,
                 imeAction = ImeAction.Next
@@ -128,7 +126,7 @@ fun LoginScreen(
             hint = "Tu contraseña",
             leadingIcon = lockOutline,
             isError = showPasswordError,
-            errorMessage = uiState.passwordError ?: "La contraseña debe tener al menos 8 caracteres",
+            errorMessage = uiState.passwordError,
             visualTransformation = if (uiState.isPasswordVisible) {
                 VisualTransformation.None
             } else {

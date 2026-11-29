@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Image
@@ -61,6 +62,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -116,6 +118,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun LiveWorkOrderRoute(
@@ -124,6 +130,7 @@ fun LiveWorkOrderRoute(
     onOpenVoucher: (String) -> Unit = {},
     isOwnerAdmin: Boolean,
     canExecuteTasks: Boolean = true,
+    isCustomerView: Boolean = false,
     modifier: Modifier = Modifier,
     viewModel: LiveWorkOrderViewModel = hiltViewModel()
 ) {
@@ -134,6 +141,7 @@ fun LiveWorkOrderRoute(
         onNavigateBack = onNavigateBack,
         isOwnerAdmin = isOwnerAdmin,
         canExecuteTasks = canExecuteTasks,
+        isCustomerView = isCustomerView,
         onCanExecuteTask = viewModel::canExecuteTask,
         onStartTask = viewModel::startTask,
         onCompleteTask = viewModel::completeTask,
@@ -171,6 +179,7 @@ fun LiveWorkOrderScreen(
     onEmitVoucher: (VoucherType, DocumentType, String, String) -> Unit,
     onClearEmittedVoucher: () -> Unit,
     onOpenVoucher: (String) -> Unit,
+    isCustomerView: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val spacing = MaterialTheme.spacing
@@ -220,9 +229,10 @@ fun LiveWorkOrderScreen(
                     MessageCard("Todavía no hay tareas registradas en esta orden.")
                 } else {
                     order.tasks.forEach { task ->
+                        val displayTask = task.forCustomerView(isCustomerView)
                         val canExecute = canExecuteTasks && (isOwnerAdmin || onCanExecuteTask(task.assignedMechanicId?.toString()))
                         WorkOrderTaskCard(
-                            task = task,
+                            task = displayTask,
                             canExecute = canExecute && !order.status.isCompleted,
                             isSaving = uiState.isSaving,
                             onOpen = { selectedTaskId = task.id.toString() },
@@ -275,10 +285,11 @@ fun LiveWorkOrderScreen(
             onDismissRequest = { selectedTaskId = null }
         ) {
             WorkOrderTaskDetailSheet(
-                task = task,
+                task = task.forCustomerView(isCustomerView),
                 canExecute = canExecuteTasks && (isOwnerAdmin || onCanExecuteTask(task.assignedMechanicId?.toString())),
                 isSaving = uiState.isSaving || order.status.isCompleted,
                 availableProducts = uiState.availableProducts,
+                onDismiss = { selectedTaskId = null },
                 onStart = { onStartTask(task.id.toString()) },
                 onComplete = { onCompleteTask(task.id.toString()) },
                 onAddProduct = { id, quantity -> onReserveProduct(task.id.toString(), id, quantity) },
@@ -712,6 +723,7 @@ private fun WorkOrderTaskDetailSheet(
     canExecute: Boolean,
     isSaving: Boolean,
     availableProducts: List<ProductItem>,
+    onDismiss: () -> Unit,
     onStart: () -> Unit,
     onComplete: () -> Unit,
     onAddProduct: (String, Int) -> Unit,
@@ -725,6 +737,7 @@ private fun WorkOrderTaskDetailSheet(
     var showProductPicker by remember { mutableStateOf(false) }
     var selectedImage by remember { mutableStateOf<String?>(null) }
     var showEvidenceOptions by remember { mutableStateOf(false) }
+    val canEdit = canExecute && task.status != TaskStatus.COMPLETED && !isSaving
 
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) scope.launch {
@@ -753,48 +766,74 @@ private fun WorkOrderTaskDetailSheet(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Detalle de tarea", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-        Text(task.description.ifBlank { task.serviceName ?: "Tarea" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("Mecánico: ${task.assignedMechanicName ?: "Sin asignar"}", style = MaterialTheme.typography.bodyMedium, color = Slate700)
-        Text("Estado: ${statusLabel(task.status.name)}", style = MaterialTheme.typography.bodyMedium, color = PrimaryBlue)
-        task.startedAt?.let { Text("Iniciada: ${it.take(16).replace('T', ' ')}", style = MaterialTheme.typography.labelMedium, color = Slate500) }
-        task.completedAt?.let { Text("Completada: ${it.take(16).replace('T', ' ')}", style = MaterialTheme.typography.labelMedium, color = Slate500) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(shape = RoundedCornerShape(8.dp), color = statusColor(task.status.name).copy(alpha = .12f)) {
+                    Text(statusLabel(task.status.name), color = statusColor(task.status.name), modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                }
+                Text(task.description, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+            IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = "Cerrar", tint = Slate500) }
+        }
+
+        Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Slate100), border = BorderStroke(1.dp, ShiftIQBorderSlate)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TaskMetaRow("Mecánico", task.assignedMechanicName ?: "Sin asignar")
+                task.createdAt?.let { TaskMetaRow("Creada", formatTaskDateTime(it)) }
+                task.startedAt?.let { TaskMetaRow("Iniciada", formatTaskDateTime(it)) }
+                task.completedAt?.let { TaskMetaRow("Completada", formatTaskDateTime(it)) }
+            }
+        }
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Repuestos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            if (canExecute && task.status != TaskStatus.COMPLETED && !isSaving) {
+            Text("Repuestos (${task.products.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            if (canEdit && task.products.isNotEmpty()) {
                 TextButton(onClick = { showProductPicker = true }) {
                     Icon(Icons.Default.Add, contentDescription = null)
                     Text("Agregar")
                 }
             }
         }
-        if (task.products.isEmpty()) MessageCard("No hay repuestos asignados a esta tarea.")
+        if (task.products.isEmpty()) {
+            Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, ShiftIQBorderSlate)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("No hay repuestos asignados a esta tarea.", style = MaterialTheme.typography.bodySmall, color = Slate500)
+                    if (canEdit) TextButton(onClick = { showProductPicker = true }) {
+                        Icon(Icons.Default.Add, contentDescription = null)
+                        Text("Agregar repuesto")
+                    }
+                }
+            }
+        }
         task.products.forEach { product ->
             ReservedProductRow(
                 product = product,
-                enabled = canExecute && task.status != TaskStatus.COMPLETED && !isSaving,
+                enabled = canEdit,
                 onIncrement = { onUpdateProductQuantity(product.productId.toString(), product.quantity + 1) },
                 onDecrement = { if (product.quantity > 1) onUpdateProductQuantity(product.productId.toString(), product.quantity - 1) },
                 onRemove = { onRemoveProduct(product.productId.toString()) }
             )
         }
 
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Evidencia (${task.evidenceImages.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            if (canExecute && task.status != TaskStatus.COMPLETED && !isSaving) {
-                IconButton(onClick = { showEvidenceOptions = true }) { Icon(Icons.Default.Add, contentDescription = "Agregar evidencia") }
+        if (task.evidenceImages.isNotEmpty() || canEdit) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Evidencia (${task.evidenceImages.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                if (canEdit) {
+                    TextButton(onClick = { showEvidenceOptions = true }) {
+                        Icon(Icons.Default.CameraAlt, contentDescription = "Agregar evidencia")
+                        Text("Agregar foto")
+                    }
+                }
             }
-        }
-        if (task.evidenceImages.isEmpty()) MessageCard("Sin fotos de evidencia todavía.")
-        if (task.evidenceImages.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                task.evidenceImages.forEach { url ->
-                    Box(Modifier.size(88.dp).clip(RoundedCornerShape(12.dp))) {
-                        AsyncImage(model = url, contentDescription = "Foto de evidencia", modifier = Modifier.fillMaxSize().clickable { selectedImage = url })
-                        if (canExecute && task.status != TaskStatus.COMPLETED && !isSaving) {
-                            IconButton(onClick = { onRemoveEvidence(url) }, modifier = Modifier.align(Alignment.TopEnd).size(30.dp).background(Color.Black.copy(alpha = .65f), CircleShape)) {
-                                Icon(Icons.Default.DeleteOutline, contentDescription = "Quitar foto", tint = Color.White, modifier = Modifier.size(18.dp))
+            if (task.evidenceImages.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    task.evidenceImages.forEach { url ->
+                        Box(Modifier.size(88.dp).clip(RoundedCornerShape(12.dp))) {
+                            AsyncImage(model = url, contentDescription = "Foto de evidencia", modifier = Modifier.fillMaxSize().clickable { selectedImage = url })
+                            if (canEdit) {
+                                IconButton(onClick = { onRemoveEvidence(url) }, modifier = Modifier.align(Alignment.TopEnd).size(30.dp).background(Color.Black.copy(alpha = .65f), CircleShape)) {
+                                    Icon(Icons.Default.DeleteOutline, contentDescription = "Quitar foto", tint = Color.White, modifier = Modifier.size(18.dp))
+                                }
                             }
                         }
                     }
@@ -802,20 +841,22 @@ private fun WorkOrderTaskDetailSheet(
             }
         }
 
+        val partsTotal = task.products.fold(com.tuxlogic.shiftiq.mobile.core.model.Money.ZERO) { total, product -> total + product.totalPrice }
+        val laborTotal = (task.price - partsTotal).let { if (it.amount.signum() < 0) com.tuxlogic.shiftiq.mobile.core.model.Money.ZERO else it }
         Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Slate100), border = BorderStroke(1.dp, ShiftIQBorderSlate)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                AmountRow("Mano de obra", task.price.formatted())
-                AmountRow("Repuestos", "S/ ${"%.2f".format(task.products.sumOf { it.totalPrice.amount })}")
-                AmountRow("Total de tarea", "S/ ${"%.2f".format(task.price.amount + task.products.sumOf { it.totalPrice.amount })}", bold = true)
+                AmountRow("Mano de obra", laborTotal.formatted())
+                AmountRow("Repuestos", partsTotal.formatted())
+                AmountRow("Total de la tarea", task.price.formatted(), bold = true)
             }
         }
 
-        if (canExecute && task.status == TaskStatus.PENDING && !isSaving) {
+        if (canEdit && task.status == TaskStatus.PENDING) {
             Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(48.dp)) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null)
                 Text("Iniciar tarea")
             }
-        } else if (canExecute && task.status == TaskStatus.DOING && !isSaving) {
+        } else if (canEdit && task.status == TaskStatus.DOING) {
             Button(onClick = onComplete, modifier = Modifier.fillMaxWidth().height(48.dp)) {
                 Icon(Icons.Default.CheckCircle, contentDescription = null)
                 Text("Completar tarea")
@@ -1049,6 +1090,31 @@ private fun ErrorState(message: String) {
             Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(36.dp))
             Text(message, color = MaterialTheme.colorScheme.error)
         }
+    }
+}
+
+private fun WorkOrderTask.forCustomerView(isCustomerView: Boolean): WorkOrderTask =
+    if (isCustomerView && assignedMechanicName == "Sin asignar" && hasResolvableMechanicAssignment) {
+        copy(assignedMechanicName = "Mecánico asignado")
+    } else {
+        this
+    }
+
+@Composable
+private fun TaskMetaRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = Slate500, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodySmall, color = Slate700, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+private fun formatTaskDateTime(value: String): String {
+    val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+    return runCatching {
+        OffsetDateTime.parse(value).atZoneSameInstant(ZoneId.systemDefault()).format(formatter)
+    }.getOrElse {
+        runCatching { LocalDateTime.parse(value).format(formatter) }
+            .getOrElse { value.take(16).replace('T', ' ') }
     }
 }
 

@@ -18,9 +18,12 @@ data class Branch(
     val code: String,
     val name: String,
     val address: String,
-    val phone: String,
+    val phone: String? = null,
     val latitude: Double? = null,
-    val longitude: Double? = null
+    val longitude: Double? = null,
+    val coverImageUrl: String? = null,
+    val district: String? = null,
+    val active: Boolean = true
 )
 
 data class BranchCatalogItem(
@@ -34,6 +37,7 @@ data class BranchCatalogItem(
     val phone: String,
     val latitude: Double? = null,
     val longitude: Double? = null,
+    val coverImageUrl: String? = null,
     val averageRating: Double = 0.0,
     val reviewCount: Int = 0,
     val activeBaysCount: Int = 0,

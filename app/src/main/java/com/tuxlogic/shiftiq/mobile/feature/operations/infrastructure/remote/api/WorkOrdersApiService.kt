@@ -24,6 +24,9 @@ interface WorkOrdersApiService {
         @Query("vehicleId") vehicleId: String? = null
     ): Response<List<WorkOrderResourceDto>>
 
+    @GET("api/v1/work-orders/me")
+    suspend fun getMyWorkOrders(): Response<List<WorkOrderResourceDto>>
+
     @GET("api/v1/work-orders/{id}")
     suspend fun getWorkOrderById(
         @Path("id") id: String

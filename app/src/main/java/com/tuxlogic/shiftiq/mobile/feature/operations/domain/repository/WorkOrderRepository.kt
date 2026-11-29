@@ -17,6 +17,8 @@ interface WorkOrderRepository {
         vehicleId: VehicleId? = null
     ): AppResult<List<WorkOrder>>
 
+    suspend fun getMyWorkOrders(): AppResult<List<WorkOrder>>
+
     suspend fun getWorkOrderById(id: WorkOrderId): AppResult<WorkOrder>
 
     suspend fun createWorkOrder(

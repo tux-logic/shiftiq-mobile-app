@@ -18,5 +18,7 @@ data class Quote(
     val discountPercentage: Double,
     val totalAmount: Money,
     val status: QuoteStatus,
-    val items: List<QuoteItem> = emptyList()
+    val items: List<QuoteItem> = emptyList(),
+    val vehiclePlate: String = "",
+    val vehicleModel: String = ""
 )

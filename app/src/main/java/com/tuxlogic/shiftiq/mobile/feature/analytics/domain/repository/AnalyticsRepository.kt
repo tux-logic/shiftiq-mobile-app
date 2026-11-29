@@ -6,6 +6,7 @@ import com.tuxlogic.shiftiq.mobile.feature.analytics.domain.model.BranchDailySna
 import com.tuxlogic.shiftiq.mobile.feature.analytics.domain.model.BranchDailySummary
 import com.tuxlogic.shiftiq.mobile.feature.analytics.domain.model.NetworkAnalyticsSummary
 import com.tuxlogic.shiftiq.mobile.feature.analytics.domain.model.EmployeeAnalyticsSummary
+import com.tuxlogic.shiftiq.mobile.feature.analytics.domain.model.CustomerAnalyticsSummary
 
 interface AnalyticsRepository {
 
@@ -22,4 +23,6 @@ interface AnalyticsRepository {
     suspend fun getNetworkAnalyticsSummary(): AppResult<NetworkAnalyticsSummary>
 
     suspend fun getEmployeeAnalyticsSummary(): AppResult<EmployeeAnalyticsSummary>
+
+    suspend fun getCustomerAnalyticsSummary(): AppResult<CustomerAnalyticsSummary>
 }
