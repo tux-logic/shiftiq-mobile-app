@@ -48,6 +48,12 @@ class WorkOrderRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getMyWorkOrders(): AppResult<List<WorkOrder>> = withContext(dispatchers.io) {
+        safeApiCall {
+            workOrdersApiService.getMyWorkOrders()
+        }.map { dtos -> dtos.map { it.toDomain() } }
+    }
+
     override suspend fun getWorkOrderById(id: WorkOrderId): AppResult<WorkOrder> =
         withContext(dispatchers.io) {
             safeApiCall {
