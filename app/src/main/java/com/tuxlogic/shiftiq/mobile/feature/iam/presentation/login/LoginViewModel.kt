@@ -28,12 +28,7 @@ data class LoginUiState(
     val userRole: Role? = null
 ) {
     val isEmailFormatValid: Boolean
-        get() {
-            val trimmed = email.trim()
-            if (trimmed.isBlank()) return false
-            val emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$".toRegex()
-            return emailRegex.matches(trimmed)
-        }
+        get() = email.trim().contains('@')
 }
 
 @HiltViewModel
@@ -66,10 +61,41 @@ class LoginViewModel @Inject constructor(
 
     fun login(onSuccess: ((Role) -> Unit)? = null) {
         val currentState = _uiState.value
+        val emailError = when {
+            currentState.email.trim().isEmpty() -> "El correo electrónico es requerido."
+            !currentState.email.trim().contains('@') -> "Ingresa un correo electrónico válido."
+            else -> null
+        }
+        val passwordError = if (currentState.password.isEmpty()) {
+            "La contraseña es requerida."
+        } else {
+            null
+        }
+        if (emailError != null || passwordError != null) {
+            _uiState.update {
+                it.copy(
+                    emailError = emailError,
+                    passwordError = passwordError,
+                    errorMessage = null
+                )
+            }
+            return
+        }
+
         _uiState.update { it.copy(isLoading = true, errorMessage = null, emailError = null, passwordError = null) }
 
         viewModelScope.launch {
-            val result = loginUseCase(currentState.email, currentState.password)
+            val result = runCatching {
+                loginUseCase(currentState.email.trim(), currentState.password)
+            }.getOrElse { exception ->
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = exception.message ?: "No se pudo iniciar sesión. Inténtalo de nuevo."
+                    )
+                }
+                return@launch
+            }
             result.onSuccess { user ->
                 _uiState.update {
                     it.copy(
