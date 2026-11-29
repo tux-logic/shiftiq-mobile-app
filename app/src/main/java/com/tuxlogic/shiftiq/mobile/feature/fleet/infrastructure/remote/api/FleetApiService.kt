@@ -1,5 +1,6 @@
 package com.tuxlogic.shiftiq.mobile.feature.fleet.infrastructure.remote.api
 
+import com.google.gson.JsonElement
 import com.tuxlogic.shiftiq.mobile.feature.fleet.infrastructure.remote.dto.AppointmentDto
 import com.tuxlogic.shiftiq.mobile.feature.fleet.infrastructure.remote.dto.BranchAvailabilityDto
 import com.tuxlogic.shiftiq.mobile.feature.fleet.infrastructure.remote.dto.CreateAppointmentRequestDto
@@ -68,7 +69,7 @@ interface FleetApiService {
         @Query("branchId") branchId: String? = null,
         @Query("status") status: String? = null,
         @Query("employeeId") employeeId: String? = null
-    ): Response<List<EmployeeRegistrationDto>>
+    ): Response<JsonElement>
 
     @GET("api/v1/employee-registrations/{id}")
     suspend fun getEmployeeRegistrationById(

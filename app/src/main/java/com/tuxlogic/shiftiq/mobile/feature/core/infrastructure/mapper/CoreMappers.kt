@@ -143,7 +143,7 @@ fun EmployeeResourceDto.toDomain(): EmployeeProfile = EmployeeProfile(
 )
 
 fun UnifiedEmployeeSummaryDto.toDomain(): UnifiedEmployeeSummary = UnifiedEmployeeSummary(
-    employeeId = employeeId,
+    employeeId = employeeId.orEmpty(),
     workshopId = workshopId,
     firstName = firstName,
     lastName = lastName,

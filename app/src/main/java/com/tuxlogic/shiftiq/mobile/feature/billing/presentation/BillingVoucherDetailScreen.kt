@@ -83,7 +83,10 @@ fun BillingVoucherDetailScreen(
     val voucher = uiState.voucher
 
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        // Let the header draw behind the status bar. ShiftIQPageHeader applies
+        // the status-bar inset itself, so Scaffold's top inset would otherwise
+        // leave a blank strip above the gradient. Keep the bottom safe area.
+        Column(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding())) {
             ShiftIQPageHeader(
                 title = voucher?.let { "${voucher.type.label()} ${voucher.code()}" } ?: "Detalle de comprobante",
                 subtitle = "Comprobante electrónico SUNAT",
