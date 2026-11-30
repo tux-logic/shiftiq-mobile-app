@@ -22,6 +22,47 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Validate Firebase secrets (fail fast)
+        shell: bash
+        env:
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${FIREBASE_APP_ID}" ]; then
+            echo "::error::GitHub Secret FIREBASE_APP_ID is empty or missing."
+            exit 1
+          fi
+
+          if [ -z "${FIREBASE_SERVICE_ACCOUNT}" ]; then
+            echo "::error::GitHub Secret FIREBASE_SERVICE_ACCOUNT is empty or missing."
+            exit 1
+          fi
+
+          CREDS_FILE="${RUNNER_TEMP}/firebase-service-account.json"
+          printf '%s' "${FIREBASE_SERVICE_ACCOUNT}" | sed '1s/^\xEF\xBB\xBF//' > "${CREDS_FILE}"
+
+          if ! jq empty "${CREDS_FILE}" 2>/dev/null; then
+            if printf '%s' "${FIREBASE_SERVICE_ACCOUNT}" | tr -d '\r\n ' | base64 -d > "${CREDS_FILE}.b64" 2>/dev/null && jq empty "${CREDS_FILE}.b64" 2>/dev/null; then
+              mv "${CREDS_FILE}.b64" "${CREDS_FILE}"
+            else
+              rm -f "${CREDS_FILE}.b64"
+              PARSE_ERR=$(jq empty "${CREDS_FILE}" 2>&1 || true)
+              FIRST_CHAR=$(head -c 1 "${CREDS_FILE}" | od -An -tx1 | tr -d ' \n')
+              echo "::error::FIREBASE_SERVICE_ACCOUNT is not valid JSON (first byte hex: ${FIRST_CHAR}). jq error: ${PARSE_ERR}"
+              exit 1
+            fi
+          fi
+
+          if ! jq -e '.type == "service_account" and .private_key != null and .client_email != null' "${CREDS_FILE}" > /dev/null; then
+            KEYS=$(jq -c 'keys' "${CREDS_FILE}" 2>/dev/null || echo "unknown")
+            echo "::error::FIREBASE_SERVICE_ACCOUNT JSON is missing required service account fields (type=service_account, client_email, private_key). Found top-level keys: ${KEYS}"
+            exit 1
+          fi
+
+          echo "Firebase secrets validated successfully."
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -84,30 +125,12 @@ jobs:
         shell: bash
         env:
           FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           FIREBASE_TESTER_GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS || 'qa-testers' }}
           RELEASE_NOTES: ${{ steps.notes.outputs.text }}
         run: |
           set -euo pipefail
-
-          if [ -z "${FIREBASE_APP_ID}" ]; then
-            echo "::error::GitHub Secret FIREBASE_APP_ID is empty or missing. Add it under Settings -> Secrets and variables -> Actions -> Repository secrets."
-            exit 1
-          fi
-
-          if [ -z "${FIREBASE_SERVICE_ACCOUNT}" ]; then
-            echo "::error::GitHub Secret FIREBASE_SERVICE_ACCOUNT is empty or missing. Add the full Firebase Service Account JSON under Settings -> Secrets and variables -> Actions -> Repository secrets."
-            exit 1
-          fi
-
           CREDS_FILE="${RUNNER_TEMP}/firebase-service-account.json"
           trap 'rm -f "${CREDS_FILE}"' EXIT
-          printf '%s' "${FIREBASE_SERVICE_ACCOUNT}" > "${CREDS_FILE}"
-
-          if ! jq -e '.type == "service_account" and .private_key != null and .client_email != null' "${CREDS_FILE}" > /dev/null; then
-            echo "::error::FIREBASE_SERVICE_ACCOUNT is not a valid Firebase service account JSON (must contain type=service_account, client_email, and private_key)."
-            exit 1
-          fi
 
           export GOOGLE_APPLICATION_CREDENTIALS="${CREDS_FILE}"
           npx --yes firebase-tools appdistribution:distribute app/build/outputs/apk/debug/app-debug.apk \
