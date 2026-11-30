@@ -16,8 +16,10 @@ android {
         applicationId = "com.tuxlogic.shiftiq.mobile"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        val ciVersionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull()
+        val ciVersionName = providers.gradleProperty("versionName").orNull
+        versionCode = ciVersionCode ?: 1
+        versionName = ciVersionName ?: "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
