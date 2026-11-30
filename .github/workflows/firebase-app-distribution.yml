@@ -81,10 +81,36 @@ jobs:
           echo "EOF" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK to Firebase App Distribution
-        uses: wzieba/Firebase-Distribution-Github-Action@v1
-        with:
-          appId: ${{ secrets.FIREBASE_APP_ID }}
-          serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          groups: ${{ vars.FIREBASE_TESTER_GROUPS || 'qa-testers' }}
-          file: app/build/outputs/apk/debug/app-debug.apk
-          releaseNotes: ${{ steps.notes.outputs.text }}
+        shell: bash
+        env:
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_TESTER_GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS || 'qa-testers' }}
+          RELEASE_NOTES: ${{ steps.notes.outputs.text }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${FIREBASE_APP_ID}" ]; then
+            echo "::error::GitHub Secret FIREBASE_APP_ID is empty or missing. Add it under Settings -> Secrets and variables -> Actions -> Repository secrets."
+            exit 1
+          fi
+
+          if [ -z "${FIREBASE_SERVICE_ACCOUNT}" ]; then
+            echo "::error::GitHub Secret FIREBASE_SERVICE_ACCOUNT is empty or missing. Add the full Firebase Service Account JSON under Settings -> Secrets and variables -> Actions -> Repository secrets."
+            exit 1
+          fi
+
+          CREDS_FILE="${RUNNER_TEMP}/firebase-service-account.json"
+          trap 'rm -f "${CREDS_FILE}"' EXIT
+          printf '%s' "${FIREBASE_SERVICE_ACCOUNT}" > "${CREDS_FILE}"
+
+          if ! jq -e '.type == "service_account" and .private_key != null and .client_email != null' "${CREDS_FILE}" > /dev/null; then
+            echo "::error::FIREBASE_SERVICE_ACCOUNT is not a valid Firebase service account JSON (must contain type=service_account, client_email, and private_key)."
+            exit 1
+          fi
+
+          export GOOGLE_APPLICATION_CREDENTIALS="${CREDS_FILE}"
+          npx --yes firebase-tools appdistribution:distribute app/build/outputs/apk/debug/app-debug.apk \
+            --app "${FIREBASE_APP_ID}" \
+            --groups "${FIREBASE_TESTER_GROUPS}" \
+            --release-notes "${RELEASE_NOTES}"
