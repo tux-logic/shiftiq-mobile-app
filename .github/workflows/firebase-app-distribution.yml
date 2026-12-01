@@ -1,0 +1,139 @@
+name: Deploy Android APK to Firebase App Distribution
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: "Optional custom release notes"
+        required: false
+        type: string
+
+concurrency:
+  group: firebase-app-distribution-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build_and_distribute:
+    name: Build Debug APK and Upload to Firebase
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate Firebase secrets (fail fast)
+        shell: bash
+        env:
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${FIREBASE_APP_ID}" ]; then
+            echo "::error::GitHub Secret FIREBASE_APP_ID is empty or missing."
+            exit 1
+          fi
+
+          if [ -z "${FIREBASE_SERVICE_ACCOUNT}" ]; then
+            echo "::error::GitHub Secret FIREBASE_SERVICE_ACCOUNT is empty or missing."
+            exit 1
+          fi
+
+          CREDS_FILE="${RUNNER_TEMP}/firebase-service-account.json"
+          printf '%s' "${FIREBASE_SERVICE_ACCOUNT}" | sed '1s/^\xEF\xBB\xBF//' > "${CREDS_FILE}"
+
+          if ! jq empty "${CREDS_FILE}" 2>/dev/null; then
+            if printf '%s' "${FIREBASE_SERVICE_ACCOUNT}" | tr -d '\r\n ' | base64 -d > "${CREDS_FILE}.b64" 2>/dev/null && jq empty "${CREDS_FILE}.b64" 2>/dev/null; then
+              mv "${CREDS_FILE}.b64" "${CREDS_FILE}"
+            else
+              rm -f "${CREDS_FILE}.b64"
+              PARSE_ERR=$(jq empty "${CREDS_FILE}" 2>&1 || true)
+              FIRST_CHAR=$(head -c 1 "${CREDS_FILE}" | od -An -tx1 | tr -d ' \n')
+              echo "::error::FIREBASE_SERVICE_ACCOUNT is not valid JSON (first byte hex: ${FIRST_CHAR}). jq error: ${PARSE_ERR}"
+              exit 1
+            fi
+          fi
+
+          if ! jq -e '.type == "service_account" and .private_key != null and .client_email != null' "${CREDS_FILE}" > /dev/null; then
+            KEYS=$(jq -c 'keys' "${CREDS_FILE}" 2>/dev/null || echo "unknown")
+            echo "::error::FIREBASE_SERVICE_ACCOUNT JSON is missing required service account fields (type=service_account, client_email, private_key). Found top-level keys: ${KEYS}"
+            exit 1
+          fi
+
+          echo "Firebase secrets validated successfully."
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Normalize line endings and grant execute permission for gradlew
+        run: |
+          sed -i 's/\r$//' gradlew
+          chmod +x gradlew
+
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: |
+          if [ -n "${ANDROID_HOME:-}" ] && [ -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
+
+      - name: Compute automatic version
+        id: version
+        shell: bash
+        run: |
+          VERSION_CODE="${GITHUB_RUN_NUMBER}"
+          if [ "${GITHUB_REF_NAME}" = "main" ]; then
+            VERSION_NAME="1.0.${VERSION_CODE}"
+          else
+            VERSION_NAME="1.0.${VERSION_CODE}-${GITHUB_REF_NAME}"
+          fi
+          echo "code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Build Debug APK
+        run: ./gradlew :app:assembleDebug -PversionCode=${{ steps.version.outputs.code }} -PversionName=${{ steps.version.outputs.name }} --no-daemon
+
+      - name: Generate release notes
+        id: notes
+        shell: bash
+        env:
+          CUSTOM_NOTES: ${{ inputs.release_notes }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          if [ -n "$CUSTOM_NOTES" ]; then
+            NOTES="v${VERSION_NAME} (${VERSION_CODE}) | ${CUSTOM_NOTES}"
+          else
+            COMMIT_INFO=$(git log -1 --pretty=format:"%h - %s (%an)")
+            NOTES="v${VERSION_NAME} (${VERSION_CODE}) | Branch: ${GITHUB_REF_NAME} | Commit: ${COMMIT_INFO}"
+          fi
+          echo "text<<EOF" >> "$GITHUB_OUTPUT"
+          echo "$NOTES" >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK to Firebase App Distribution
+        shell: bash
+        env:
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          FIREBASE_TESTER_GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS || 'qa-testers' }}
+          RELEASE_NOTES: ${{ steps.notes.outputs.text }}
+        run: |
+          set -euo pipefail
+          CREDS_FILE="${RUNNER_TEMP}/firebase-service-account.json"
+          trap 'rm -f "${CREDS_FILE}"' EXIT
+
+          export GOOGLE_APPLICATION_CREDENTIALS="${CREDS_FILE}"
+          npx --yes firebase-tools appdistribution:distribute app/build/outputs/apk/debug/app-debug.apk \
+            --app "${FIREBASE_APP_ID}" \
+            --groups "${FIREBASE_TESTER_GROUPS}" \
+            --release-notes "${RELEASE_NOTES}"

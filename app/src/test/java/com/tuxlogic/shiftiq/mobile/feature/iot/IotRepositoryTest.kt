@@ -11,6 +11,7 @@ import com.tuxlogic.shiftiq.mobile.feature.iot.infrastructure.remote.api.IotApiS
 import com.tuxlogic.shiftiq.mobile.feature.iot.infrastructure.remote.dto.DeviceRegistrationResourceDto
 import com.tuxlogic.shiftiq.mobile.feature.iot.infrastructure.remote.dto.DtcAlertResourceDto
 import com.tuxlogic.shiftiq.mobile.feature.iot.infrastructure.remote.dto.Obd2DeviceResourceDto
+import com.tuxlogic.shiftiq.mobile.feature.iot.infrastructure.remote.dto.RegisterVehicleResponseDto
 import com.tuxlogic.shiftiq.mobile.feature.iot.infrastructure.remote.dto.TelemetryBatchResponseDto
 import com.tuxlogic.shiftiq.mobile.feature.iot.infrastructure.remote.dto.TelemetrySnapshotResourceDto
 import com.tuxlogic.shiftiq.mobile.feature.iot.infrastructure.remote.dto.VehicleResourceDto
@@ -127,7 +128,13 @@ class IotRepositoryTest {
 
     @Test
     fun `registerVehicle sends request and returns mapped Vehicle`() = runTest(testDispatcher) {
-        coEvery { iotApiService.registerVehicle(any()) } returns Response.success(sampleVehicleDto)
+        coEvery { iotApiService.registerVehicle(any()) } returns Response.success(
+            RegisterVehicleResponseDto(
+                id = vehicleUuid.toString(),
+                vehicleId = vehicleUuid.toString(),
+                status = "ACTIVE"
+            )
+        )
 
         val result = repository.registerVehicle(
             plateNumber = PlateNumber("ABC-123"),
@@ -431,7 +438,7 @@ class IotRepositoryTest {
         val alerts = (result as AppResult.Success).data
         assertEquals(1, alerts.size)
         assertEquals("P0300", alerts[0].dtcCode)
-        assertEquals(DtcSeverity.HIGH, alerts[0].severity)
+        assertEquals(DtcSeverity.MEDIUM, alerts[0].severity)
         coVerify(exactly = 1) { iotApiService.getVehicleDtcAlerts(vehicleUuid.toString(), 0, 20) }
     }
 

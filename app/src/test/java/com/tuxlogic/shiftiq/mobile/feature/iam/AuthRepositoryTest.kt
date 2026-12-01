@@ -1,5 +1,6 @@
 package com.tuxlogic.shiftiq.mobile.feature.iam
 
+import com.google.gson.JsonPrimitive
 import com.tuxlogic.shiftiq.mobile.core.common.dispatchers.DispatcherProvider
 import com.tuxlogic.shiftiq.mobile.core.common.result.AppError
 import com.tuxlogic.shiftiq.mobile.core.common.result.AppResult
@@ -51,7 +52,7 @@ class AuthRepositoryTest {
     private val sampleAuthUserDto = AuthenticatedUserResponseDto(
         id = userUuid.toString(),
         email = "user@example.com",
-        role = "ROLE_USER",
+        role = JsonPrimitive("ROLE_USER"),
         accessToken = "access-123",
         refreshToken = "refresh-456"
     )
@@ -59,7 +60,7 @@ class AuthRepositoryTest {
     private val sampleUserDto = UserResourceDto(
         id = userUuid.toString(),
         email = "user@example.com",
-        role = "ROLE_USER"
+        role = JsonPrimitive("ROLE_USER")
     )
 
     @Before

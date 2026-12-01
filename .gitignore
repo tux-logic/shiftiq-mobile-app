@@ -34,3 +34,7 @@ public/fonts/
 *.lkf
 *.lfk
 *.llf
+
+### Local Documentation (only docs/api-documentation is tracked) ###
+docs/*
+!docs/api-documentation/

@@ -178,6 +178,13 @@ fun AuthScaffold(
                         Spacer(modifier = Modifier.height(24.dp))
                         footer()
                     }
+                    Spacer(modifier = Modifier.height(20.dp))
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ShiftIQCompanyLogo(height = 24.dp)
+                    }
                 }
             }
         }
