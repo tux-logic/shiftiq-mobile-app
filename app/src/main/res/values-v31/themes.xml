@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Shiftiqmobileapp" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowSplashScreenBackground">#3F1A7A</item>
+        <item name="android:windowSplashScreenBackground">#401B7B</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="android:statusBarColor">#203B82</item>
         <item name="android:windowLightStatusBar">false</item>
