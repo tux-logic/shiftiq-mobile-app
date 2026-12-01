@@ -41,7 +41,7 @@ enum class ShiftIQLogoSize(
     val titleSize: TextUnit,
     val subtitleSize: TextUnit
 ) {
-    Small(52.dp, 18.sp, 12.sp),
+    Small(64.dp, 20.sp, 12.sp),
     Medium(72.dp, 26.sp, 14.sp),
     Large(96.dp, 32.sp, 16.sp)
 }
@@ -162,5 +162,5 @@ fun ShiftIQCompanyLogo(
 }
 
 private val SoftSlate = Slate500
-private val DriverBrandPurple = Color(0xFF3F1A7A)
+private val DriverBrandPurple = Color(0xFF401B7B)
 private val CompanyBannerNavy = Color(0xFF030B22)
